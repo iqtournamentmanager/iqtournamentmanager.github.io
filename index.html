@@ -201,6 +201,8 @@ body.big .timer:hover{cursor:default}
 .nokey{padding:0 16px 12px;font-size:13px;color:var(--muted);line-height:1.9}
 .nokey b{color:inherit;font-weight:800}.nokey .btn{margin-left:6px;vertical-align:middle}.nokey kbd{font:600 11px system-ui;border:1px solid #c5cdd9;border-bottom-width:2px;padding:1px 5px;border-radius:3px}
 .nokey label{cursor:pointer}
+.nokey .alt{margin-top:2px;font-size:12px}
+.bmlet{display:inline-block;background:#0071ce;color:#fff!important;font-weight:800;padding:2px 10px;border-radius:14px;text-decoration:none;cursor:grab;margin:0 2px}
 body.dropping:after{content:"Drop the Teams XLS / Skills XLS here";position:fixed;inset:14px;z-index:999;display:flex;align-items:center;justify-content:center;border:3px dashed #0071ce;background:rgba(0,40,90,.82);color:#fff;font:800 28px system-ui;pointer-events:none}
 #evKeyRow{display:none;padding:0 16px 12px}
 #evKeyRow.open{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -327,7 +329,8 @@ footer .legal{text-align:center;padding:18px;font-size:13px;color:#9fb0c8}
   <div class="card" id="loader" style="margin-bottom:22px">
     <div class="loader-card"><span class="t">Got a VEX Events link?</span><input id="evLink" placeholder="Paste it here — e.g. https://events.vex.com/…/RE-VIQRC-26-1234" onkeydown="if(event.key==='Enter')loadEvent()" onpaste="pasteEventPage(event)"><button class="btn blue" id="evBtn" onclick="loadEvent()">Load tournament</button></div>
     <div class="loader-sub" id="evStatus"></div>
-    <div class="nokey">No API key needed: on the event page, download <b>Teams XLS</b> and <b>Skills XLS</b> and drop them anywhere here — or copy the whole event page (<kbd>⌘A</kbd> <kbd>⌘C</kbd>) and paste it in the box. <label class="btn sm">Choose files<input type="file" multiple accept=".xls,.xlsx,.csv,.txt,.htm,.html" hidden onchange="importEventFiles(this.files);this.value=''"></label></div>
+    <div class="nokey"><b>No API key needed.</b> One-time setup: drag <a class="bmlet" id="bmlet" href="#" onclick="event.preventDefault();toast('Drag this button up to your bookmarks bar (⌘⇧B shows it). Then click it on any VEX Events tournament page.')">★ Send to IQTM</a> to your bookmarks bar. Then open any tournament on events.vex.com and click it — IQTM fills in the name, teams and skills scores and keeps updating every minute while that tab is open.
+      <div class="alt">Or drop the event’s Teams XLS / Skills XLS files here, or paste the whole event page into the box. <label class="btn sm">Choose files<input type="file" multiple accept=".xls,.xlsx,.csv,.txt,.htm,.html" hidden onchange="importEventFiles(this.files);this.value=''"></label></div></div>
     <div id="evKeyRow"><input id="evKey" type="password" autocomplete="off" placeholder="Your VEX Events API key"><button class="btn sm" onclick="saveKey()">Save key</button><span class="muted">Stays in this browser only.</span></div>
   </div>
   <div class="grid" id="timer">
@@ -968,7 +971,8 @@ function renderLoader() {
   let h = '';
   if (evStatusNote) h += `<span class="${evStatusErr ? 'err' : ''}">${esc(evStatusNote)}</span>`;
   else if (e?.live) h += `<span class="live">Live from VEX Events</span><span>Updated ${new Date(e.checked || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · checks every minute</span>`;
-  else if (e?.files) h += `<span class="ok">✓ Read from VEX Events files</span><span>Drop new files or paste the page again anytime to update.</span>`;
+  else if (e?.tab && Date.now() - (e.checked || 0) < 150000) h += `<span class="live">Live from your VEX Events tab</span><span>Updated ${new Date(e.checked).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · updates every minute while that tab is open</span>`;
+  else if (e?.files) h += `<span class="ok">✓ Read from VEX Events</span><span>${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">Open the event page</a> and click ★ Send to IQTM to update.` : 'Drop new files or paste the page again anytime to update.'}</span>`;
   else h += '<span>Teams, schedule and scores fill in by themselves. You’ll get a notification when new scores come in.</span>';
   if (e) h += `<a onclick="shareEvent()">Copy share link</a><a onclick="leaveEvent()">Go back to the demo</a>`;
   h += `<a onclick="$('evKeyRow').classList.toggle('open')">${vexKey() ? 'Change API key' : 'Use my own API key'}</a>`;
@@ -985,7 +989,7 @@ async function loadEvent() {
   if (!sku) return evStatus('That doesn’t look like a VEX Events link — it should have something like RE-VIQRC-26-1234 in it.', true);
   if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(() => render());
   const key = vexKey();
-  if (!key) { if (/^https?:/i.test(raw)) window.open(raw, '_blank', 'noopener'); return evStatus('Opened the event page. Download Teams XLS and Skills XLS there and drop them here — or copy the whole page (⌘A, ⌘C) and paste it in the box.', false); }
+  if (!key) { if (/^https?:/i.test(raw)) window.open(raw, '_blank', 'noopener'); return evStatus('Opened the event page — click ★ Send to IQTM in your bookmarks bar there and everything fills in.', false); }
   $('evBtn').disabled = true; evStatus('Loading ' + sku + '…');
   try {
     const [e] = await vexApi(key, '/events?sku[]=' + sku);
@@ -1042,6 +1046,8 @@ async function syncEvent(first) {
   syncing = false;
 }
 setInterval(() => syncEvent(false), 60000);
+setInterval(() => { if (S.event?.tab) renderLoader(); }, 30000);
+if (!window.name) window.name = 'iqtm'; // the Send to IQTM bookmark reuses this tab
 
 /* ---------- read VEX Events files without an API (Teams XLS, Skills XLS, or the copied event page) ---------- */
 // tiny reader for old-style .xls (OLE2 + BIFF8) — enough for VEX Events reports, no library needed
@@ -1158,13 +1164,14 @@ async function readEventFile(f) {
   if (/<html/i.test(t)) { const d = new DOMParser().parseFromString(t, 'text/html'); d.querySelectorAll('td,th').forEach(c => c.append('\t')); d.querySelectorAll('tr').forEach(r => r.append('\n')); return pageToDetails(d.body.innerText || d.body.textContent); }
   return pageToDetails(t);
 }
-function applyDetails(gots, src) {
+function applyDetails(gots, src, opt = {}) {
+  const before = new Map(S.matches.map(m => [m.id, m.score])), prevHigh = Math.max(-1, ...S.matches.filter(m => m.kind === 'tw' && m.score != null).map(m => m.score));
   const g = { teams: [], names: {}, skills: [], results: [] };
   gots.forEach(x => { x.teams.forEach(t => { if (!g.teams.includes(t)) g.teams.push(t); }); Object.assign(g.names, x.names); g.skills.push(...x.skills); g.results.push(...(x.results || [])); ['name', 'date', 'place', 'sku'].forEach(k => { if (x[k]) g[k] = x[k]; }); });
   if (!g.teams.length && !g.name && !g.results.length) return toast('Couldn’t find any teams or scores in ' + src + '. Use the Teams XLS / Skills XLS from the event page.');
   if (g.name || g.sku) {
     const st = Date.parse((g.date || '').split(/\s+-\s+/)[0]);
-    S.event = { ...(S.event || {}), sku: g.sku || S.event?.sku || '', name: g.name || S.event?.name || g.sku, start: isNaN(st) ? S.event?.start || null : new Date(st).toISOString(), place: g.place || S.event?.place || '', live: false, files: true };
+    S.event = { ...(S.event || {}), sku: g.sku || S.event?.sku || '', name: g.name || S.event?.name || g.sku, start: isNaN(st) ? S.event?.start || null : new Date(st).toISOString(), place: g.place || S.event?.place || '', live: false, files: true, tab: !!opt.tab, url: opt.url || S.event?.url || '', checked: Date.now() };
   } else if (!S.event) S.event = { name: '', files: true, live: false };
   const newTeams = g.teams.filter(t => !S.teams.includes(t));
   S.teams = S.teams.concat(newTeams);
@@ -1182,8 +1189,28 @@ function applyDetails(gots, src) {
   S.notify = { high: true, final: true };
   evStatusNote = ''; save(); render();
   const bits = []; if (g.name) bits.push(g.name); if (g.teams.length) bits.push(g.teams.length + ' teams'); if (ks.length) bits.push(ks.length + ' skills scores'); if (g.results.length) bits.push(g.results.length + ' match scores');
-  toast('Read ' + src + ': ' + bits.join(', '));
+  const changed = S.matches.filter(m => m.src === 'vex' && before.get(m.id) !== m.score);
+  if (!opt.quiet) toast('Read ' + src + ': ' + bits.join(', '));
+  else if (changed.length) {
+    const top = changed.filter(m => m.kind === 'tw').sort((x, y) => y.score - x.score)[0];
+    if (top && S.notify.high && top.score > prevHigh) notify('New high score: ' + top.score, evName() + ' · ' + top.label);
+    else if (S.notify.final) changed.slice(0, 3).forEach(m => notify((m.label || 'Score') + ': ' + m.score + ' points', evName() + (m.a ? ' · ' + m.a + (m.b ? ' + ' + m.b : '') : '')));
+  }
 }
+const BOOKMARKLET = "(()=>{const T='@@T@@',O=new URL(T).origin;if(!/(^|\\.)events\\.vex\\.com$/.test(location.hostname)){alert('Open a tournament on events.vex.com first, then click Send to IQTM.');return}\nconst tsv=()=>[...document.querySelectorAll('table')].map(t=>[...t.querySelectorAll('tr')].map(r=>[...r.children].map(c=>c.textContent.trim().replace(/\\s+/g,' ')).join('\\t')).join('\\n')).join('\\n\\n');\nconst eid=()=>{const m=(document.documentElement.innerHTML.match(/eventEntities\\/(\\d+)/)||performance.getEntriesByType('resource').map(e=>e.name.match(/\\/api\\/v2\\/events\\/(\\d+)/)).find(Boolean));return m&&m[1]};\nconst pack=async()=>{const x=[];const id=eid();if(id)for(const r of['teamsReport','skillsReport'])try{x.push(await(await fetch('/eventEntities/'+id+'/'+r,{cache:'no-store'})).arrayBuffer())}catch(e){}return{iqtm:'vex',url:location.href.split('#')[0],name:((document.querySelector('h1')||{}).textContent||document.title.split(' : ')[0]).trim(),text:(document.querySelector('main')||document.body).innerText+'\\n\\n'+tsv(),xls:x}};\nconst w=open(T+'#vex','iqtm');if(!w){alert('Allow pop-ups for events.vex.com, then click Send to IQTM again.');return}\nlet ok=0,n=0;addEventListener('message',e=>{if(e.origin===O&&e.data==='iqtm-got')ok=1});\nconst send=async()=>{if(w.closed){clearInterval(iv);document.title=document.title.replace(/^\u25cf /,'');return}w.postMessage(await pack(),O)};\nconst iv=setInterval(()=>{if(!ok||++n%60==0)send()},1000);send();if(!/^\u25cf /.test(document.title))document.title='\u25cf '+document.title})();";
+$('bmlet').href = 'javascript:' + encodeURIComponent(BOOKMARKLET.replace('@@T@@', location.origin + location.pathname));
+let lastVexSig = '';
+addEventListener('message', e => {
+  if (e.origin !== 'https://events.vex.com' || !e.data || e.data.iqtm !== 'vex') return;
+  try { e.source && e.source.postMessage('iqtm-got', e.origin); } catch (_) {}
+  const d = e.data, gots = [];
+  (Array.isArray(d.xls) ? d.xls : []).forEach(b => { try { if (b instanceof ArrayBuffer) gots.push(sheetToDetails(readXls(b))); } catch (_) {} });
+  const p = pageToDetails(String(d.text || '').slice(0, 2e6)); if (d.name) p.name = String(d.name).slice(0, 200); gots.push(p);
+  const sig = JSON.stringify(gots); if (sig === lastVexSig) { if (S.event) { S.event.checked = Date.now(); renderLoader(); } return; }
+  const first = !lastVexSig || S.event?.url !== d.url; lastVexSig = sig;
+  applyDetails(gots, 'VEX Events', { tab: true, url: String(d.url || '').replace(/^(?!https:\/\/events\.vex\.com\/).*/, ''), quiet: !first });
+  if (first && location.hash === '#vex') history.replaceState(null, '', location.pathname);
+});
 async function importEventFiles(files) {
   files = [...files]; if (!files.length) return;
   const gots = [];
