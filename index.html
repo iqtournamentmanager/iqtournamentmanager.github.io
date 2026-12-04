@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IQTM | Demo Tournament</title>
 <link rel="icon" type="image/png" href="logo.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d2240">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -50,6 +53,28 @@ tr.mine td{background:#fff8e6}
 .teamcard ul{list-style:none;margin:0 0 10px;padding:0 18px}
 .teamcard li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
 .teamcard .acts{display:flex;gap:8px;padding:6px 18px 16px}
+/* dark mode */
+.modebtn{background:none;border:1px solid rgba(255,255,255,.2);color:#dbe5f2;font-size:11px;padding:1px 7px;margin-left:10px;cursor:pointer}
+body.dark{--bg:#0d1320;--ink:#e3e9f2;--line:#243045;--muted:#93a0b6;background:var(--bg)}
+body.dark .rk,body.dark .calc-src b,body.dark .teamcard h3,body.dark .teamcard .nums b,body.dark .autorun,body.dark .onfield select,body.dark .calc-row .st input,body.dark .loader-card .t,body.dark .who{color:#e3e9f2}
+body.dark .nav,body.dark .card,body.dark .modes,body.dark .controls,body.dark .teamcard{background:#141c2b}
+body.dark .nav .brand b,body.dark h2.sec,body.dark .card .hd h3,body.dark .trend-hd h3{color:#e3e9f2}
+body.dark .nav nav a{color:#cfd8e6}
+body.dark .card .hd,body.dark th,body.dark .calc-src,body.dark .teamcard .nums div,body.dark .stepper button,body.dark .calc-row .st button{background:#182234;color:var(--ink)}
+body.dark tbody tr:nth-child(even){background:#111827}
+body.dark tr.now td{background:#12304f!important}
+body.dark tr.mine td{background:#3a2c0c}
+body.dark input,body.dark select,body.dark textarea,body.dark .btn,body.dark .seg button,body.dark .delx{background:#0f1726;color:var(--ink);border-color:#2b3850}
+body.dark .btn.blue,body.dark .seg button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+body.dark .scorein,body.dark .calc-row .sub,body.dark .avg,body.dark .rk{color:#e3e9f2}
+body.dark .pill.no{background:#1d2738;color:#93a0b6}
+body.dark .pill.ok{background:#12304f;color:#9fcbff}
+body.dark .kind{background:#1d2738;color:#cfd8e6}
+body.dark .trend svg line{stroke:#243045}
+body.dark .trend svg text{fill:#93a0b6}
+body.dark .trend .tip{background:#141c2b;border-color:#243045;color:var(--ink)}
+body.dark .menu-btn{background:#0f1726;color:#e3e9f2;border-color:#2b3850}
+@media(max-width:980px){body.dark .nav nav.open{background:#141c2b}}
 /* big-screen rankings */
 .bigrank{position:fixed;inset:0;z-index:1100;background:radial-gradient(ellipse 95% 80% at 50% 0%,#3d3d3d 0%,#202020 48%,#0c0c0c 100%);color:#fff;display:none;flex-direction:column;align-items:center;padding:3vh 4vw;font-family:"Open Sans",Arial,sans-serif}
 .bigrank.on{display:flex}
@@ -265,7 +290,7 @@ footer .legal{text-align:center;padding:18px;font-size:13px;color:#9fb0c8}
 </style>
 </head>
 <body>
-<div class="util"><div class="in"><span><b>VEX IQ</b> Robotics Competition · Teamwork Challenge</span><span><span id="today"></span><span class="lang notranslate" translate="no" title="Language"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm6.9 6h-2.9a15.7 15.7 0 00-1.4-3.6A8 8 0 0118.9 8zM12 4a14 14 0 011.9 4h-3.8A14 14 0 0112 4zM4.3 14a8.2 8.2 0 010-4h3.4a16.5 16.5 0 000 4zm.8 2h2.9a15.7 15.7 0 001.4 3.6A8 8 0 015.1 16zM8 8H5.1a8 8 0 014.3-3.6A15.7 15.7 0 008 8zm4 12a14 14 0 01-1.9-4h3.8A14 14 0 0112 20zm2.3-6H9.7a14.7 14.7 0 010-4h4.6a14.7 14.7 0 010 4zm.3 5.6a15.7 15.7 0 001.4-3.6h2.9a8 8 0 01-4.3 3.6zm1.7-5.6a16.5 16.5 0 000-4h3.4a8.2 8.2 0 010 4z"/></svg><select id="langSel" onchange="setLang(this.value)" aria-label="Language"></select></span></span></div></div>
+<div class="util"><div class="in"><span><b>VEX IQ</b> Robotics Competition · Teamwork Challenge</span><span><span id="today"></span><span class="lang notranslate" translate="no" title="Language"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm6.9 6h-2.9a15.7 15.7 0 00-1.4-3.6A8 8 0 0118.9 8zM12 4a14 14 0 011.9 4h-3.8A14 14 0 0112 4zM4.3 14a8.2 8.2 0 010-4h3.4a16.5 16.5 0 000 4zm.8 2h2.9a15.7 15.7 0 001.4 3.6A8 8 0 015.1 16zM8 8H5.1a8 8 0 014.3-3.6A15.7 15.7 0 008 8zm4 12a14 14 0 01-1.9-4h3.8A14 14 0 0112 20zm2.3-6H9.7a14.7 14.7 0 010-4h4.6a14.7 14.7 0 010 4zm.3 5.6a15.7 15.7 0 001.4-3.6h2.9a8 8 0 01-4.3 3.6zm1.7-5.6a16.5 16.5 0 000-4h3.4a8.2 8.2 0 010 4z"/></svg><select id="langSel" onchange="setLang(this.value)" aria-label="Language"></select></span><button class="modebtn notranslate" translate="no" id="modeBtn" onclick="toggleDark()" title="Dark mode">☾</button></span></div></div>
 <div id="google_translate_element"></div>
 <div class="nav"><div class="in">
   <a class="brand" href="#top"><img src="logo.png" alt="IQTM logo"><div><b class="notranslate" translate="no">IQTM</b><span>Tournament Manager</span></div></a>
@@ -845,10 +870,11 @@ function renderSchedule() {
   if (!S.sched.length) { $('schedTable').innerHTML = `<div class="empty">${S.teams.length < 2 ? 'Add at least 2 teams in the Teams section (or import a VEX event) and the schedule builds itself.' : 'No schedule yet.'}</div>`; return; }
   const live = matchRunning() && S.live.mode === 'tw' ? S.cur?.sid : null, next = S.sched.find(x => !x.mid);
   const rows = S.sched.filter(x => !fv || x.a === fv || x.b === fv);
-  $('schedTable').innerHTML = `<table><thead><tr><th>Match</th><th>Teams</th><th class="r">Score</th><th>Status</th></tr></thead><tbody>${rows.map(x => {
+  const hasTime = S.sched.some(x => x.time), tm = x => x.time ? new Date(x.time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+  $('schedTable').innerHTML = `<table><thead><tr><th>Match</th>${hasTime ? '<th>Time</th>' : ''}<th>Teams</th><th class="r">Score</th><th>Status</th></tr></thead><tbody>${rows.map(x => {
     const m = x.mid && S.matches.find(y => y.id === x.mid);
     const st = x.id === live ? '<span class="pill ok">On field</span>' : m && m.score != null ? '<span class="pill ok">Final</span>' : x.played ? `<a onclick="scoreSched('${x.id}')" style="cursor:pointer"><span class="pill no">Add score</span></a>` : x === next ? '<span class="pill ok">Up next</span>' : `<a onclick="scoreSched('${x.id}')" style="cursor:pointer" title="Add a score for this match"><span class="pill no">Upcoming</span></a>`;
-    return `<tr class="${x.id === live || (!live && x === next) ? 'now' : m ? 'done' : ''}${S.myTeam && (x.a === S.myTeam || x.b === S.myTeam) ? ' mine' : ''}"><td><b translate="no">Q${x.num}</b></td><td>${x.a ? badge(x.a) : '<span class="muted">TBD</span>'} + ${x.b ? badge(x.b) : '<span class="muted">TBD</span>'}${x.sur ? '<span class="sur" title="Surrogate — doesn’t count for this team">*</span>' : ''}</td><td class="r avg">${m && m.score != null ? m.score : '—'}</td><td>${st}</td></tr>`;
+    return `<tr class="${x.id === live || (!live && x === next) ? 'now' : m ? 'done' : ''}${S.myTeam && (x.a === S.myTeam || x.b === S.myTeam) ? ' mine' : ''}"><td><b translate="no">Q${x.num}</b></td>${hasTime ? `<td class="muted">${tm(x)}</td>` : ''}<td>${x.a ? badge(x.a) : '<span class="muted">TBD</span>'} + ${x.b ? badge(x.b) : '<span class="muted">TBD</span>'}${x.sur ? '<span class="sur" title="Surrogate — doesn’t count for this team">*</span>' : ''}</td><td class="r avg">${m && m.score != null ? m.score : '—'}</td><td>${st}</td></tr>`;
   }).join('')}</tbody></table>${S.sched.some(x => x.sur) ? '<div class="muted" style="padding:8px 14px">* Surrogate: with an odd number of teams, one team per round plays an extra match that doesn’t count toward its average.</div>' : ''}`;
 }
 // Import an event from VEX Events (needs the user's own API key; the site allows browser requests)
@@ -922,7 +948,7 @@ async function syncEvent(first) {
     const isScored = m => m.scored || scoreOf(m) > 0;
     const old = new Set(S.matches.filter(m => m.src === 'vex').map(m => m.id));
     const vex = [];
-    if (q.length) S.sched = q.map(m => { const ts = teamsOf(m); return { id: 'e' + m.id, num: m.matchnum, a: ts[0] || null, b: ts[1] || null, sur: false, mid: null, played: false }; });
+    if (q.length) S.sched = q.map(m => { const ts = teamsOf(m); return { id: 'e' + m.id, num: m.matchnum, a: ts[0] || null, b: ts[1] || null, sur: false, mid: null, played: false, time: m.scheduled || null }; });
     else if (!S.sched.length) genSched();
     q.filter(isScored).forEach(m => {
       const ts = teamsOf(m), id = 'v' + m.id;
@@ -1093,7 +1119,7 @@ function countTo(el, to, from = null, decimals = 0) {
   const t0 = performance.now(), dur = 900, id = (el._cu = (el._cu || 0) + 1);
   const step = now => {
     if (el._cu !== id) return;
-    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    const k = Math.min(1, Math.max(0, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3);
     el.textContent = (start + (to - start) * e).toFixed(decimals);
     if (k < 1) requestAnimationFrame(step);
   };
@@ -1140,7 +1166,7 @@ function openTeam(t) {
   $('teamCardBody').innerHTML = `<div class="top"><div><h3 translate="no">${esc(t)}</h3><div class="nm">${esc(S.teamNames?.[t] || '')}</div></div><button class="close" onclick="closeTeam()" aria-label="Close">×</button></div>
     <div class="nums"><div><b>${tw.length ? avgOf(tw).toFixed(1) : '—'}</b><span>Average</span></div><div><b>${tw.length ? Math.max(...tw) : '—'}</b><span>Best</span></div><div><b>${tw.length ? '#' + rk : '—'}</b><span>Rank</span></div></div>
     <h4>Scores</h4><ul>${runs.length ? runs.slice().reverse().map(m => `<li><span>${esc(runLabel(m))} · ${MODES[m.kind].name}${m.b ? ' · with ' + esc(m.a === t ? m.b : m.a) : ''}</span><b>${m.score}</b></li>`).join('') : '<li class="muted">No scores yet</li>'}</ul>
-    ${up.length ? `<h4>Coming up</h4><ul>${up.map(x => `<li><span>Q${x.num}</span><span>with ${esc(x.a === t ? x.b : x.a)}</span></li>`).join('')}</ul>` : ''}
+    ${up.length ? `<h4>Coming up</h4><ul>${up.map(x => `<li><span>Q${x.num}${x.time ? ' · ' + new Date(x.time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}</span><span>with ${esc(x.a === t ? x.b : x.a)}</span></li>`).join('')}</ul>` : ''}
     <div class="acts">${S.myTeam === t ? '<button class="btn sm" onclick="setMyTeam(\'\');closeTeam()">This isn’t my team</button>' : `<button class="btn sm blue" onclick="setMyTeam('${esc(t)}');closeTeam()">This is my team</button>`}</div>`;
   $('teamCard').classList.add('on');
 }
@@ -1168,6 +1194,9 @@ function shareEvent() {
 }
 (() => { const q = new URLSearchParams(location.search).get('event'); if (q && q.toUpperCase() !== S.event?.sku) { $('evLink').value = q; setTimeout(loadEvent, 300); } })();
 
+function toggleDark(force) { const on = force ?? !document.body.classList.contains('dark'); document.body.classList.toggle('dark', on); localStorage.setItem('iqtm.dark', on ? '1' : '0'); $('modeBtn').textContent = on ? '☀' : '☾'; renderTrend(); }
+if (localStorage.getItem('iqtm.dark') === '1' || (localStorage.getItem('iqtm.dark') == null && matchMedia('(prefers-color-scheme: dark)').matches)) toggleDark(true);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 render(); tick();
 </script>
 </body>

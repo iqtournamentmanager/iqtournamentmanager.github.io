@@ -16,6 +16,7 @@ Match timer, scoring, points calculator, averages and skills rankings for VEX IQ
 - Language picker (Google Translate)
 - Click any team for its scores, rank and upcoming matches; pick "My team" to get a heads-up when it's up next
 - Share link (?event=RE-…) that opens IQTM with the tournament loading
+- Works offline and can be installed like an app; dark mode; scheduled match times from VEX Events
 - Big-screen rankings for a projector, print buttons, Undo after deleting, phone menu, F = full-screen timer
 - Stop button for a running match, Auto-run (next match starts by itself after the field reset)
 - Delete a run's points (keep the run) or delete the whole run
