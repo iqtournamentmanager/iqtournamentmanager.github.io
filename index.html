@@ -119,6 +119,28 @@ body.big .timer:hover{cursor:default}
 .delx:hover{background:#fdf0f0}
 .score-actions{display:flex;gap:8px;margin-top:8px}
 .score-actions button{flex:1}
+/* tournament loader */
+.loader-card{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px 16px}
+.loader-card .t{font-weight:800;color:var(--navy);font-size:15px;white-space:nowrap}
+.loader-card input{flex:1;min-width:220px;padding:10px 12px;border:1px solid #c5cdd9;font-size:15px}
+.loader-sub{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:0 16px 12px;font-size:13px;color:var(--muted)}
+.loader-sub a{cursor:pointer}
+.loader-sub .live{display:inline-flex;align-items:center;gap:6px;color:#0a7a3d;font-weight:700}
+.loader-sub .live:before{content:"";width:8px;height:8px;border-radius:50%;background:#12a150;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.loader-sub .err{color:#b42318;font-weight:600}
+#evKeyRow{display:none;padding:0 16px 12px}
+#evKeyRow.open{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#evKeyRow input{padding:8px 10px;border:1px solid #c5cdd9;min-width:260px}
+/* add a score */
+.seg{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid #c5cdd9;margin-bottom:12px}
+.seg button{border:0;border-right:1px solid #c5cdd9;background:#fff;padding:8px 4px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;line-height:1.2}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--blue);color:#fff}
+.add-teams{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.add-teams input{flex:1;min-width:0;padding:9px;border:1px solid #c5cdd9;font-weight:700;text-transform:uppercase}
+.add-teams span{font-weight:800;color:var(--muted)}
+.add-from{font-size:12px;color:var(--blue-d);font-weight:700;margin:-4px 0 10px}
 /* score trend chart */
 .trend-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px 0}
 .trend-hd h3{margin:0;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--navy)}
@@ -218,7 +240,7 @@ footer .legal{text-align:center;padding:18px;font-size:13px;color:#9fb0c8}
 <div class="banner" id="top"><canvas class="squares" id="squares"></canvas><div class="in">
   <div class="crumbs"><a href="#top">Events</a> › <a href="#top">VEX IQ</a> › <span class="evname"></span></div>
   <h1 class="evname"></h1>
-  <div class="meta"><span id="evdate"></span><span>VEX IQ Robotics Competition</span><span>Teamwork Challenge</span></div>
+  <div class="meta"><span id="evdate"></span><span id="evplace">VEX IQ Robotics Competition</span><span>Teamwork Challenge</span></div>
   <div class="stats">
     <div class="stat"><b id="stTeams">0</b><span>Teams</span></div>
     <div class="stat"><b id="stPlayed">0</b><span>Matches played</span></div>
@@ -228,6 +250,11 @@ footer .legal{text-align:center;padding:18px;font-size:13px;color:#9fb0c8}
 </div></div>
 
 <main><div class="in">
+  <div class="card" id="loader" style="margin-bottom:22px">
+    <div class="loader-card"><span class="t">Got a VEX Events link?</span><input id="evLink" placeholder="Paste it here — e.g. https://events.vex.com/…/RE-VIQRC-26-1234" onkeydown="if(event.key==='Enter')loadEvent()"><button class="btn blue" id="evBtn" onclick="loadEvent()">Load tournament</button></div>
+    <div class="loader-sub" id="evStatus"></div>
+    <div id="evKeyRow"><input id="evKey" type="password" autocomplete="off" placeholder="Your VEX Events API key"><button class="btn sm" onclick="saveKey()">Save key</button><span class="muted">Stays in this browser only.</span></div>
+  </div>
   <div class="grid" id="timer">
     <div class="card">
       <div class="hd"><h3 id="timerTitle">Match Timer</h3><small>Field 1</small></div>
@@ -258,17 +285,8 @@ footer .legal{text-align:center;padding:18px;font-size:13px;color:#9fb0c8}
       <div class="soundnote" id="soundNote"></div>
     </div>
     <div class="side">
-      <div class="card" id="scoring"><div class="hd"><h3>Scoring</h3><small>Enter after each run</small></div><div class="bd" id="scoringBd"></div></div>
+      <div class="card" id="scoring"><div class="hd"><h3>Add a score</h3><small>Timer not needed</small></div><div class="bd" id="scoringBd"></div></div>
       <div class="card" id="calc"><div class="hd"><h3>Points Calculator</h3><button class="btn sm" id="calcEditBtn" onclick="calcEditing=!calcEditing;renderCalc()">Edit</button></div><div class="bd" id="calcBd"></div></div>
-      <div class="card info"><div class="hd"><h3>Event Information</h3></div><div class="bd"><dl>
-        <dt>Event</dt><dd class="evname"></dd>
-        <dt>Program</dt><dd>VEX IQ Robotics Competition</dd>
-        <dt>Teamwork</dt><dd>2 teams, 1:00 · ranked by average</dd>
-        <dt>Driver Skills</dt><dd>1 team, 1:00 driver control</dd>
-        <dt>Auto Skills</dt><dd>1 team, 1:00 autonomous</dd>
-        <dt>Autonomous + Driver</dt><dd>2 teams, 0:30 auto then 0:30 driver</dd>
-        <dt>Skills ranking</dt><dd>Best driver + best autonomous</dd>
-      </dl></div></div>
     </div>
   </div>
 
@@ -276,23 +294,15 @@ footer .legal{text-align:center;padding:18px;font-size:13px;color:#9fb0c8}
     <h2 class="sec">Match Schedule</h2>
     <div class="card">
       <div class="hd"><h3 id="schedTitle">Teamwork Qualification Matches</h3><small id="schedSub"></small></div>
-      <div class="notify"><b>Notify me</b>
-        <label><input type="checkbox" id="nHigh" onchange="setNotify('high',this.checked)"> New high score</label>
-        <label><input type="checkbox" id="nFinal" onchange="setNotify('final',this.checked)"> Final scores</label>
+      <div class="notify"><b>Tell me about</b>
+        <label><input type="checkbox" id="nHigh" onchange="setNotify('high',this.checked)"> New high scores</label>
+        <label><input type="checkbox" id="nFinal" onchange="setNotify('final',this.checked)"> Every new score</label>
         <span class="muted" id="nState"></span>
       </div>
       <div class="sched-ctrl">
         <label>Matches per team<input type="number" id="perTeam" min="1" max="20" style="width:90px" onchange="S.perTeam=Math.max(1,Math.min(20,+this.value||4));autoSched(true)"></label>
         <label class="grow">Show team<select id="schedFilter" onchange="renderSchedule()"><option value="">All teams</option></select></label>
-        <div class="ctrls"><button class="btn sm" onclick="rebuildSched()">Rebuild schedule</button><button class="btn sm blue" onclick="$('schedImport').classList.toggle('open')">Import VEX event</button></div>
-      </div>
-      <div class="sched-import" id="schedImport">
-        <p class="muted" style="margin:0 0 10px">Paste the event's VEX Events link or code (RE-VIQRC-26-1234). IQTM pulls the team list and the official match schedule; if the event hasn't posted matches yet, it builds them for you. VEX Events needs your personal API key — it's saved only in this browser.</p>
-        <div class="sched-ctrl" style="padding:0;border:0">
-          <label class="grow">Event link or code<input id="evCode" placeholder="https://events.vex.com/… or RE-VIQRC-26-1234"></label>
-          <label class="grow">VEX Events API key<input id="evKey" type="password" autocomplete="off" placeholder="Paste your key"></label>
-          <div class="ctrls"><button class="btn sm blue" id="evBtn" onclick="importEvent()">Import</button></div>
-        </div>
+        <div class="ctrls"><button class="btn sm" onclick="rebuildSched()">Rebuild schedule</button></div>
       </div>
       <div class="sched-msg" id="schedMsg"></div>
       <div id="schedTable"></div>
@@ -358,7 +368,7 @@ const DEFAULT_CALC = [
   { n: 'L4 Goal', p: 16, d: 'Yellow Bean Bags only' },
 ];
 
-function fresh() { return { teams: [], matches: [], cur: null, skTeam: '', mode: 'tw', scoring: null, calc: DEFAULT_CALC.map(x => ({ ...x })), calcSrc: { ...DEFAULT_SRC }, live: { kind: 'match', state: 'idle', startAt: 0, dur: MATCH, mode: 'tw' }, sched: [], perTeam: 4, autoRun: false, notify: { high: false, final: false }, event: null }; }
+function fresh() { return { teams: [], matches: [], cur: null, skTeam: '', mode: 'tw', scoring: null, calc: DEFAULT_CALC.map(x => ({ ...x })), calcSrc: { ...DEFAULT_SRC }, live: { kind: 'match', state: 'idle', startAt: 0, dur: MATCH, mode: 'tw' }, sched: [], perTeam: 4, autoRun: false, form: { kind: 'tw' }, teamNames: {}, lastTimer: null, notify: { high: false, final: false }, event: null }; }
 let S; try { S = { ...fresh(), ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; } catch (e) { S = fresh(); }
 S.matches.forEach(m => { if (!m.kind) m.kind = 'tw'; });
 if (!S.calcSrc) { S.calc = DEFAULT_CALC.map(x => ({ ...x })); S.calcSrc = { ...DEFAULT_SRC }; } // replace old placeholder items
@@ -366,11 +376,22 @@ if (!S.live.mode) S.live.mode = S.mode;
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 const isPair = k => MODES[k].pair;
 
-const EVENT = 'Demo Tournament ' + new Date().getFullYear();
-document.querySelectorAll('.evname').forEach(e => e.textContent = EVENT);
-document.title = 'IQTM | ' + EVENT;
+const evName = () => S.event?.name || 'Demo Tournament ' + new Date().getFullYear();
+const translating = /googtrans=\/[^/]+\/(?!en\b)/.test(document.cookie);
+function applyEvent() {
+  const name = evName();
+  document.querySelectorAll('.evname').forEach(e => {
+    if (e.dataset.n === name) return; e.dataset.n = name;
+    e.textContent = name;
+    if (e.tagName === 'H1' && !translating && typeof blurSplit === 'function') blurSplit(e); // React Bits BlurText
+  });
+  document.title = 'IQTM | ' + name;
+  const d = S.event?.start ? new Date(S.event.start) : new Date();
+  $('evdate').textContent = d.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  $('evplace').textContent = S.event?.place || 'VEX IQ Robotics Competition';
+}
 const dateStr = new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-$('today').textContent = dateStr; $('evdate').textContent = dateStr;
+$('today').textContent = dateStr;
 
 /* ---------- auto pairing (teamwork-style modes only; teams are optional) ---------- */
 function pickNext() {
@@ -398,7 +419,7 @@ function setMode(m) {
   if (S.live.kind === 'match') S.live.mode = m;
   save(); render(); tick();
 }
-const nextSched = () => { const it = S.sched.find(x => !x.mid); return it ? { a: it.a, b: it.b, sid: it.id, sur: it.sur, num: it.num } : null; };
+const nextSched = () => { const it = S.sched.find(x => !x.mid && !x.played); return it ? { a: it.a, b: it.b, sid: it.id, sur: it.sur, num: it.num } : null; };
 const nextPair = () => (S.mode === 'tw' && S.sched.length) ? nextSched() : pickNext();
 function startMatch() {
   if (isPair(S.mode) && !S.cur) S.cur = nextPair();
@@ -407,15 +428,15 @@ function startMatch() {
 }
 function finishMatch() {
   const L = S.live, k = L.mode;
-  const m = isPair(k)
-    ? { id: Date.now().toString(36), kind: k, a: S.cur?.a || null, b: S.cur?.b || null, score: null, sid: S.cur?.sid || null, surB: !!S.cur?.sur }
-    : { id: Date.now().toString(36), kind: k, a: S.skTeam || null, b: null, score: null };
-  S.matches.push(m);
-  S.scoring = m.id;
-  if (m.sid) { const it = S.sched.find(x => x.id === m.sid); if (it) it.mid = m.id; }
+  const info = isPair(k)
+    ? { kind: k, a: S.cur?.a || null, b: S.cur?.b || null, sid: S.cur?.sid || null, sur: !!S.cur?.sur, from: S.cur?.num ? 'Q' + S.cur.num : 'the match you just played' }
+    : { kind: k, a: S.skTeam || null, b: null, from: 'the run you just did' };
+  if (info.sid) { const it = S.sched.find(x => x.id === info.sid); if (it) it.played = true; }
+  S.lastTimer = info; S.form = { ...info, v: Date.now() };
   if (isPair(k)) { S.cur = null; S.cur = nextPair(); }
   S.live = { kind: 'setup', state: 'running', startAt: L.startAt + L.dur * 1000, dur: SETUP, mode: k };
   save(); render();
+  setTimeout(() => $('addPts')?.focus(), 50);
 }
 function stopMatch() { // ends the run now: nothing is recorded, timer back to ready
   if (!matchRunning()) return;
@@ -432,14 +453,12 @@ function afterSetup() {
 function skipSetup() { if (S.live.kind === 'setup') afterSetup(); }
 function repeatMatch() {
   if (matchRunning()) { startMatch(); return; }
-  const last = S.matches[S.matches.length - 1];
-  if (!last) { startMatch(); return; }
-  if (last.score != null && !confirm('Replay the last run? Its score will be cleared.')) return;
-  S.matches.pop();
-  S.mode = last.kind;
-  if (last.sid) { const it = S.sched.find(x => x.id === last.sid); if (it) it.mid = null; }
-  if (isPair(last.kind)) S.cur = last.a ? { a: last.a, b: last.b, sid: last.sid, sur: last.surB, num: S.sched.find(x => x.id === last.sid)?.num } : S.cur; else S.skTeam = last.a || '';
-  if (S.scoring === last.id) S.scoring = null;
+  const lt = S.lastTimer;
+  if (lt) {
+    S.mode = lt.kind;
+    if (lt.sid) { const it = S.sched.find(x => x.id === lt.sid); if (it && !it.mid) it.played = false; }
+    if (isPair(lt.kind)) S.cur = { a: lt.a, b: lt.b, sid: lt.sid, sur: lt.sur, num: S.sched.find(x => x.id === lt.sid)?.num }; else S.skTeam = lt.a || '';
+  }
   startMatch();
 }
 // Full screen: the timer always fills the window; the browser's real full screen is added when allowed.
@@ -541,7 +560,7 @@ function tick() {
 setInterval(tick, 100);
 
 /* ---------- labels ---------- */
-function runLabel(m) { const same = S.matches.filter(x => x.kind === m.kind); return MODES[m.kind].run + ' ' + (same.indexOf(m) + 1); }
+function runLabel(m) { if (m.label) return m.label; const same = S.matches.filter(x => x.kind === m.kind); return MODES[m.kind].run + ' ' + (same.indexOf(m) + 1); }
 const badge = t => t ? `<span class="tm notranslate" translate="no">${esc(t)}</span>` : '';
 function whoHTML(m) {
   if (isPair(m.kind)) return m.a ? `${badge(m.a)} + ${badge(m.b)}` : '<span class="muted">No teams</span>';
@@ -574,34 +593,44 @@ function render() {
   countTo($('stPlayed'), S.matches.length);
   countTo($('stAvg'), avgOf(sc), null, 1);
   countTo($('stHigh'), sc.length ? Math.max(...sc) : 0);
-  renderScoring(); renderCalc(); renderSchedule(); renderTrend(); renderRankings(); renderSkills(); renderResults(); soundNote();
+  applyEvent(); renderLoader(); renderScoring(); renderCalc(); renderSchedule(); renderTrend(); renderRankings(); renderSkills(); renderResults(); soundNote();
 }
 function renderScoring() {
-  const played = S.matches.slice().reverse();
-  if (!played.length) { $('scoringBd').innerHTML = '<div class="muted">Scores are entered here after each match or skills run.</div>'; return; }
-  const m = S.matches.find(x => x.id === S.scoring) || played[0];
-  S.scoring = m.id;
-  const prev = $('scoreIn')?.dataset.id === m.id ? $('scoreIn').value : null;
+  const f = S.form || (S.form = { kind: 'tw' }), pair = isPair(f.kind);
+  const same = $('scoringBd').dataset.v === String(f.v || 0); // same fill-in as on screen → keep what's typed
+  const keep = same && $('addPts') ? $('addPts').value : '0';
+  const ta = same && $('addA') ? $('addA').value : (f.a || ''), tb = same && $('addB') ? $('addB').value : (f.b || '');
+  $('scoringBd').dataset.v = String(f.v || 0);
   $('scoringBd').innerHTML = `
-    <select class="inp" onchange="S.scoring=this.value;save();renderScoring()">${played.map(x => `<option value="${x.id}" ${x.id === m.id ? 'selected' : ''}>${runLabel(x)}${x.a ? ': ' + esc(x.a) + (x.b ? ' + ' + esc(x.b) : '') : ''}${x.score == null ? ' (not scored)' : ' — ' + x.score}</option>`).join('')}</select>
-    <div class="who">${kindPill(m.kind)}&nbsp; ${whoHTML(m)}</div>
-    <div class="stepper"><button onclick="bump(-1)">−</button><input class="inp scorein" id="scoreIn" data-id="${m.id}" type="number" min="0" value="${prev ?? m.score ?? 0}"><button onclick="bump(1)">+</button></div>
-    <button class="btn blue" style="width:100%;margin-top:10px" onclick="saveScore()">Save score</button>
-    <div class="score-actions">${m.score != null ? `<button class="btn sm" onclick="clearScore('${m.id}')">Delete points</button>` : ''}<button class="btn sm" style="color:#b42318" onclick="deleteRun('${m.id}')">Delete run</button></div>`;
+    <div class="seg">${Object.entries(MODES).map(([k, v]) => `<button class="${k === f.kind ? 'on' : ''}" onclick="setFormKind('${k}')">${{ tw: 'Teamwork', drv: 'Driver', auto: 'Auto', mix: 'Auto + Driver' }[k]}</button>`).join('')}</div>
+    ${f.from ? `<div class="add-from">Filled in from ${esc(f.from)}</div>` : ''}
+    <datalist id="teamList">${S.teams.map(t => `<option value="${esc(t)}">${esc(S.teamNames?.[t] || '')}</option>`).join('')}</datalist>
+    <div class="add-teams"><input id="addA" list="teamList" placeholder="${pair ? 'Team 1' : 'Team'} (optional)" value="${esc(ta)}">${pair ? `<span>+</span><input id="addB" list="teamList" placeholder="Team 2 (optional)" value="${esc(tb)}">` : ''}</div>
+    <div class="stepper"><button onclick="bump(-1)">−</button><input class="inp scorein" id="addPts" type="number" min="0" value="${esc(keep)}" onkeydown="if(event.key==='Enter')addScore()" onfocus="this.select()"><button onclick="bump(1)">+</button></div>
+    <button class="btn blue" style="width:100%;margin-top:10px" onclick="addScore()">Add score</button>`;
 }
-function bump(d) { const i = $('scoreIn'); i.value = Math.max(0, (+i.value || 0) + d); }
-function saveScore() {
-  const m = S.matches.find(x => x.id === S.scoring); if (!m) return;
-  const others = S.matches.filter(x => x !== m && x.kind === m.kind && x.score != null).map(x => x.score);
+function setFormKind(k) { const a = $('addA')?.value || '', b = $('addB')?.value || ''; S.form = { kind: k, a, b: isPair(k) ? b : '', v: Date.now() }; save(); renderScoring(); }
+function bump(d) { const i = $('addPts'); i.value = Math.max(0, (+i.value || 0) + d); }
+// Every "Add score" makes a brand-new entry — it never changes an older one.
+function addScore(points) {
+  const f = S.form || { kind: 'tw' }, pair = isPair(f.kind);
+  const v = Math.max(0, Math.round(points ?? (+$('addPts').value || 0)));
+  const a = ($('addA')?.value || '').trim().toUpperCase() || null, b = pair ? (($('addB')?.value || '').trim().toUpperCase() || null) : null;
+  [a, b].forEach(t => { if (t && !S.teams.includes(t)) S.teams.push(t); });
+  const sid = f.sid && f.a === a && f.b === b ? f.sid : null;
+  const others = S.matches.filter(x => x.kind === f.kind && x.score != null).map(x => x.score);
   const prevHigh = others.length ? Math.max(...others) : null;
-  m.score = Math.max(0, +$('scoreIn').value || 0);
-  const who = m.a ? ' · ' + m.a + (m.b ? ' + ' + m.b : '') : '';
-  if (S.notify.high && m.score > 0 && (prevHigh == null || m.score > prevHigh)) notify('New high score: ' + m.score, MODES[m.kind].name + ' · ' + runLabel(m) + who);
-  else if (S.notify.final) notify('Final score: ' + m.score, MODES[m.kind].name + ' · ' + runLabel(m) + who);
-  const next = S.matches.find(x => x.score == null); if (next) S.scoring = next.id;
-  calcCounts = {};
+  const m = { id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind: f.kind, a, b, score: v, sid, surB: sid ? !!f.sur : false, at: Date.now() };
+  S.matches.push(m);
+  if (sid) { const it = S.sched.find(x => x.id === sid); if (it) { it.mid = m.id; it.played = true; } }
+  S.form = { kind: f.kind, v: Date.now() };
   save(); render();
+  const who = a ? ' · ' + a + (b ? ' + ' + b : '') : '';
+  if (S.notify.high && v > 0 && (prevHigh == null || v > prevHigh)) notify('New high score: ' + v, MODES[m.kind].name + who);
+  else if (S.notify.final) notify(v + ' points added', MODES[m.kind].name + who);
+  else toast(`Added ${v} points${who}`);
 }
+function scoreSched(id) { const it = S.sched.find(x => x.id === id); if (!it) return; S.form = { kind: 'tw', a: it.a, b: it.b, sid: it.id, sur: it.sur, from: 'Q' + it.num, v: Date.now() }; renderScoring(); $('scoring').scrollIntoView({ block: 'center' }); setTimeout(() => $('addPts')?.focus(), 300); }
 
 /* ---------- points calculator (scoring from the official game manual) ---------- */
 let calcCounts = {}, calcEditing = false, calcPasting = false, calcMsg = '';
@@ -650,15 +679,12 @@ function renderCalc() {
       <div class="st"><button onclick="calcBump(${i},-1)">−</button><input type="number" min="0" value="${calcCounts[i] || 0}" oninput="calcCounts[${i}]=Math.max(0,+this.value||0);calcPaint()"><button onclick="calcBump(${i},1)">+</button></div>
       <div class="sub" id="csub${i}">${(calcCounts[i] || 0) * e.p}</div></div>`).join('') : '<div class="muted">No items — click Edit to add some.</div>') +
     (calcMsg ? `<div class="calc-msg">${esc(calcMsg)}</div>` : '') +
-    `<div class="ctrls" style="margin-top:12px"><button class="btn blue sm" onclick="calcUse()">Use as score</button><button class="btn sm" onclick="calcCounts={};renderCalc()">Clear</button><button class="btn sm" onclick="calcPasting=true;calcMsg='';renderCalc()">Update from manual</button></div>
+    `<div class="ctrls" style="margin-top:12px"><button class="btn blue sm" onclick="calcUse()">Add as a new score</button><button class="btn sm" onclick="calcCounts={};renderCalc()">Clear</button><button class="btn sm" onclick="calcPasting=true;calcMsg='';renderCalc()">Update from manual</button></div>
     <div class="calc-total"><span>TOTAL POINTS</span><b id="calcTotal">${calcTotal()}</b></div>`;
 }
 function calcBump(i, d) { const before = calcTotal(); calcCounts[i] = Math.max(0, (calcCounts[i] || 0) + d); calcMsg = ''; renderCalc(); countTo($('calcTotal'), calcTotal(), before); }
 function calcPaint() { S.calc.forEach((e, i) => { const el = $('csub' + i); if (el) el.textContent = (calcCounts[i] || 0) * e.p; }); countTo($('calcTotal'), calcTotal()); }
-function calcUse() {
-  if (!$('scoreIn')) { alert('Play a match or skills run first — then the total can be sent to its score.'); return; }
-  $('scoreIn').value = calcTotal(); $('scoring').scrollIntoView({ block: 'center' });
-}
+function calcUse() { const t = calcTotal(); addScore(t); calcCounts = {}; renderCalc(); }
 
 /* ---------- rankings ---------- */
 function renderRankings() {
@@ -672,7 +698,7 @@ function renderRankings() {
     const sc = pairs.filter(m => m.a === t || (m.b === t && !m.surB)).map(m => m.score);
     return { t, n: sc.length, avg: avgOf(sc), hi: sc.length ? Math.max(...sc) : 0, tot: sc.reduce((a, b) => a + b, 0) };
   }).sort((x, y) => y.avg - x.avg || y.hi - x.hi || y.n - x.n);
-  $('rankTable').innerHTML = `<table><thead><tr><th>Rank</th><th>Team</th><th class="r">Matches</th><th class="r">Average</th><th class="r">High score</th><th class="r">Total points</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td class="rk">${i + 1}</td><td>${badge(r.t)}</td><td class="r">${r.n}</td><td class="r avg">${r.n ? r.avg.toFixed(1) : '—'}</td><td class="r">${r.n ? r.hi : '—'}</td><td class="r">${r.tot}</td></tr>`).join('')}</tbody></table>`;
+  $('rankTable').innerHTML = `<table><thead><tr><th>Rank</th><th>Team</th><th class="r">Matches</th><th class="r">Average</th><th class="r">High score</th><th class="r">Total points</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td class="rk">${i + 1}</td><td>${badge(r.t)}${S.teamNames?.[r.t] ? ` <span class="muted">${esc(S.teamNames[r.t])}</span>` : ''}</td><td class="r">${r.n}</td><td class="r avg">${r.n ? r.avg.toFixed(1) : '—'}</td><td class="r">${r.n ? r.hi : '—'}</td><td class="r">${r.tot}</td></tr>`).join('')}</tbody></table>`;
 }
 function renderSkills() {
   const runs = S.matches.filter(m => !isPair(m.kind) && m.score != null);
@@ -685,24 +711,19 @@ function renderSkills() {
   }).sort((x, y) => y.tot - x.tot || y.a - x.a || y.d - x.d);
   $('skillsTable').innerHTML = `<table><thead><tr><th>Rank</th><th>Team</th><th class="r">Combined</th><th class="r">Best auto</th><th class="r">Best driver</th><th class="r">Avg auto</th><th class="r">Avg driver</th><th class="r">Runs (A / D)</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td class="rk">${i + 1}</td><td>${r.k ? badge(r.k) : '<span class="muted">No team</span>'}</td><td class="r avg">${r.tot}</td><td class="r">${r.an ? r.a : '—'}</td><td class="r">${r.dn ? r.d : '—'}</td><td class="r">${r.an ? r.avgA.toFixed(1) : '—'}</td><td class="r">${r.dn ? r.avgD.toFixed(1) : '—'}</td><td class="r">${r.an} / ${r.dn}</td></tr>`).join('')}</tbody></table>`;
 }
-function clearScore(id) {
-  const m = S.matches.find(x => x.id === id); if (!m || m.score == null) return;
-  if (!confirm(`Delete the ${m.score} points from ${runLabel(m)}? The run stays and can be scored again.`)) return;
-  m.score = null; S.scoring = id; save(); render(); toast('Points deleted from ' + runLabel(m));
-}
 function deleteRun(id) {
   const m = S.matches.find(x => x.id === id); if (!m) return;
   const label = runLabel(m);
-  if (!confirm(`Delete ${label}${m.score != null ? ' and its ' + m.score + ' points' : ''}?${m.sid ? ' It goes back into the schedule to be played again.' : ''}`)) return;
-  if (m.sid) { const it = S.sched.find(x => x.id === m.sid); if (it) it.mid = null; }
+  if (m.src === 'vex' && !confirm(`${label} came from VEX Events. Delete it here anyway? (It may come back on the next update.)`)) return;
+  if (m.src !== 'vex' && !confirm(`Delete ${label}${m.score != null ? ' (' + m.score + ' points)' : ''}?`)) return;
+  if (m.sid) { const it = S.sched.find(x => x.id === m.sid); if (it) { it.mid = null; it.played = false; } }
   S.matches = S.matches.filter(x => x !== m);
-  if (S.scoring === id) S.scoring = null;
   if (S.mode === 'tw' && S.sched.length && !matchRunning()) S.cur = null;
   save(); render(); toast(label + ' deleted');
 }
 function renderResults() {
   const list = S.matches.slice().reverse();
-  $('resultsTable').innerHTML = list.length ? `<table><thead><tr><th>Run</th><th>Type</th><th>Teams</th><th class="r">Score</th><th>Status</th><th></th></tr></thead><tbody>${list.map(m => `<tr><td><b>${runLabel(m)}</b></td><td>${kindPill(m.kind)}</td><td>${whoHTML(m)}</td><td class="r avg">${m.score ?? '—'}</td><td>${m.score != null ? '<span class="pill ok">Final</span>' : `<a href="#scoring" onclick="S.scoring='${m.id}';renderScoring()"><span class="pill no">Needs score</span></a>`}</td><td class="r" style="white-space:nowrap">${m.score != null ? `<button class="delx" title="Delete the points but keep the run" onclick="clearScore('${m.id}')">Delete points</button> ` : ''}<button class="delx" title="Delete this run completely" onclick="deleteRun('${m.id}')">✕</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nothing played yet.</div>';
+  $('resultsTable').innerHTML = list.length ? `<table><thead><tr><th>Run</th><th>Type</th><th>Teams</th><th class="r">Score</th><th>From</th><th></th></tr></thead><tbody>${list.filter(m => m.score != null).map(m => `<tr><td><b>${runLabel(m)}</b></td><td>${kindPill(m.kind)}</td><td>${whoHTML(m)}</td><td class="r avg">${m.score}</td><td class="muted">${m.src === 'vex' ? 'VEX Events' : m.at ? new Date(m.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}</td><td class="r"><button class="delx" title="Delete this score" onclick="deleteRun('${m.id}')">Delete</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">No scores yet. Add one with the box at the top.</div>';
 }
 function saveTeams() {
   S.teams = [...new Set($('teamsIn').value.split(/[\n,]+/).map(s => s.trim().toUpperCase()).filter(Boolean))];
@@ -732,10 +753,10 @@ function genSched() {
     prevTail = best[best.length - 1].slice(0, 2);
   }
 }
-const schedStarted = () => S.sched.some(x => x.mid);
+const schedStarted = () => S.sched.some(x => x.mid || x.played);
 function autoSched(fromSetting) {
   if (schedStarted()) { if (fromSetting) schedMsg('The schedule has started — use Rebuild schedule to start over.'); save(); render(); return; }
-  if (S.event?.official) { save(); render(); return; } // keep an imported official schedule
+  if (S.event?.live) { save(); render(); return; } // keep the official schedule
   genSched(); S.cur = null; save(); render();
 }
 function rebuildSched() {
@@ -751,16 +772,16 @@ function renderSchedule() {
   $('nState').textContent = (S.notify.high || S.notify.final) ? (!('Notification' in window) ? 'This browser shows alerts on the page only.' : Notification.permission === 'denied' ? 'Notifications are blocked in your browser settings — alerts show on the page.' : Notification.permission === 'default' ? 'Allow notifications when your browser asks.' : '') : '';
   const f = $('schedFilter'), fv = f.value;
   f.innerHTML = '<option value="">All teams</option>' + S.teams.map(t => `<option ${t === fv ? 'selected' : ''}>${esc(t)}</option>`).join('');
-  $('schedTitle').textContent = S.event?.name ? S.event.name : 'Teamwork Qualification Matches';
+  $('schedTitle').textContent = S.event?.name ? 'Qualification matches' : 'Teamwork matches';
   const played = S.sched.filter(x => x.mid).length;
-  $('schedSub').textContent = S.sched.length ? `${played} of ${S.sched.length} played${S.event?.official ? ' · official schedule' : ''}` : '';
+  $('schedSub').textContent = S.sched.length ? `${played} of ${S.sched.length} played${S.event?.live ? ' · from VEX Events' : ''}` : '';
   $('schedMsg').textContent = schedNote; $('schedMsg').className = 'sched-msg' + (schedErr ? ' err' : '');
   if (!S.sched.length) { $('schedTable').innerHTML = `<div class="empty">${S.teams.length < 2 ? 'Add at least 2 teams in the Teams section (or import a VEX event) and the schedule builds itself.' : 'No schedule yet.'}</div>`; return; }
   const live = matchRunning() && S.live.mode === 'tw' ? S.cur?.sid : null, next = S.sched.find(x => !x.mid);
   const rows = S.sched.filter(x => !fv || x.a === fv || x.b === fv);
   $('schedTable').innerHTML = `<table><thead><tr><th>Match</th><th>Teams</th><th class="r">Score</th><th>Status</th></tr></thead><tbody>${rows.map(x => {
     const m = x.mid && S.matches.find(y => y.id === x.mid);
-    const st = x.id === live ? '<span class="pill ok">On field</span>' : m ? (m.score != null ? '<span class="pill ok">Final</span>' : `<a href="#scoring" onclick="S.scoring='${m.id}';renderScoring()"><span class="pill no">Needs score</span></a>`) : x === next ? '<span class="pill ok">Up next</span>' : '<span class="pill no">Upcoming</span>';
+    const st = x.id === live ? '<span class="pill ok">On field</span>' : m && m.score != null ? '<span class="pill ok">Final</span>' : x.played ? `<a onclick="scoreSched('${x.id}')" style="cursor:pointer"><span class="pill no">Add score</span></a>` : x === next ? '<span class="pill ok">Up next</span>' : `<a onclick="scoreSched('${x.id}')" style="cursor:pointer" title="Add a score for this match"><span class="pill no">Upcoming</span></a>`;
     return `<tr class="${x.id === live || (!live && x === next) ? 'now' : m ? 'done' : ''}"><td><b translate="no">Q${x.num}</b></td><td>${x.a ? badge(x.a) : '<span class="muted">TBD</span>'} + ${x.b ? badge(x.b) : '<span class="muted">TBD</span>'}${x.sur ? '<span class="sur" title="Surrogate — doesn’t count for this team">*</span>' : ''}</td><td class="r avg">${m && m.score != null ? m.score : '—'}</td><td>${st}</td></tr>`;
   }).join('')}</tbody></table>${S.sched.some(x => x.sur) ? '<div class="muted" style="padding:8px 14px">* Surrogate: with an odd number of teams, one team per round plays an extra match that doesn’t count toward its average.</div>' : ''}`;
 }
@@ -777,35 +798,89 @@ async function vexApi(key, path) {
     page++;
   }
 }
-async function importEvent() {
-  const sku = (($('evCode').value || '').match(/RE-[A-Z]+-\d{2}-\d{4,5}/i) || [])[0]?.toUpperCase();
-  const key = $('evKey').value.trim();
-  if (!sku) return schedMsg('Paste the event link or code — it contains something like RE-VIQRC-26-1234.', true);
-  if (!key) return schedMsg('Paste your VEX Events API key first.', true);
-  if (schedStarted() && !confirm('Importing replaces the current teams and schedule. Continue?')) return;
-  localStorage.setItem('iqtm.vexkey', key);
-  $('evBtn').disabled = true; schedMsg('Loading ' + sku + ' from VEX Events…');
+const BUILT_IN_KEY = ''; // optional: a VEX Events key baked into the site so nobody has to paste one
+const vexKey = () => localStorage.getItem('iqtm.vexkey') || BUILT_IN_KEY;
+function saveKey() { const k = $('evKey').value.trim(); if (!k) return; localStorage.setItem('iqtm.vexkey', k); $('evKeyRow').classList.remove('open'); evStatus('Key saved. Loading…'); loadEvent(); }
+let evStatusNote = '', evStatusErr = false;
+function evStatus(t, err) { evStatusNote = t; evStatusErr = !!err; renderLoader(); }
+function renderLoader() {
+  const e = S.event;
+  let h = '';
+  if (evStatusNote) h += `<span class="${evStatusErr ? 'err' : ''}">${esc(evStatusNote)}</span>`;
+  else if (e?.live) h += `<span class="live">Live from VEX Events</span><span>Updated ${new Date(e.checked || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · checks every minute</span>`;
+  else h += '<span>Teams, schedule and scores fill in by themselves. You’ll get a notification when new scores come in.</span>';
+  if (e) h += `<a onclick="leaveEvent()">Go back to the demo</a>`;
+  h += `<a onclick="$('evKeyRow').classList.toggle('open')">${vexKey() ? 'Change API key' : 'Use my own API key'}</a>`;
+  $('evStatus').innerHTML = h;
+}
+function leaveEvent() {
+  if (!confirm('Stop following ' + evName() + ' and go back to the demo? Scores from VEX Events are removed; ones you added stay.')) return;
+  S.matches = S.matches.filter(m => m.src !== 'vex'); S.sched = []; S.event = null; S.teamNames = {};
+  evStatusNote = ''; save(); render();
+}
+async function loadEvent() {
+  const raw = ($('evLink').value || '').trim() || S.event?.sku || '';
+  const sku = (raw.match(/RE-[A-Z]+-\d{2}-\d{4,5}/i) || [])[0]?.toUpperCase();
+  if (!sku) return evStatus('That doesn’t look like a VEX Events link — it should have something like RE-VIQRC-26-1234 in it.', true);
+  if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(() => render());
+  const key = vexKey();
+  if (!key) { $('evKeyRow').classList.add('open'); return evStatus('VEX Events only shares event data with an API key. Paste yours below once and you’re set.', true); }
+  $('evBtn').disabled = true; evStatus('Loading ' + sku + '…');
   try {
     const [e] = await vexApi(key, '/events?sku[]=' + sku);
-    if (!e) throw new Error('No event found with code ' + sku + '.');
-    const teams = (await vexApi(key, `/events/${e.id}/teams`)).map(t => String(t.number).toUpperCase());
-    let ms = [];
-    for (const d of e.divisions || []) ms = ms.concat(await vexApi(key, `/events/${e.id}/divisions/${d.id}/matches`).catch(() => []));
-    const q = ms.filter(m => m.round === 2).sort((x, y) => x.matchnum - y.matchnum);
-    S.teams = [...new Set(teams)];
-    if (q.length) {
-      S.sched = q.map((m, i) => { const ts = (m.alliances || []).flatMap(a => (a.teams || []).map(t => t.team?.name)).filter(Boolean).map(x => String(x).toUpperCase()); return { id: 'e' + m.id, num: m.matchnum || i + 1, a: ts[0] || null, b: ts[1] || null, sur: false, mid: null }; });
-      S.event = { sku, name: e.name, official: true };
-      schedMsg(`Imported ${S.teams.length} teams and the official schedule (${q.length} matches) from ${e.name}.`);
-    } else {
-      S.event = { sku, name: e.name, official: false };
-      genSched();
-      schedMsg(`Imported ${S.teams.length} teams from ${e.name}. The event hasn’t posted matches yet, so IQTM built the schedule automatically.`);
-    }
-    S.cur = null; save(); render();
-  } catch (err) { schedMsg(err.message || String(err), true); }
+    if (!e) throw new Error('Couldn’t find ' + sku + ' on VEX Events.');
+    if (S.event?.sku !== sku && S.matches.some(m => m.src !== 'vex') && !confirm('Load ' + e.name + '? Your teams and schedule get replaced (the scores you added stay).')) { $('evBtn').disabled = false; evStatus(''); return; }
+    const loc = e.location || {};
+    S.event = { sku, id: e.id, name: e.name, start: e.start, place: [loc.venue, loc.city, loc.region].filter(Boolean).join(', '), divs: (e.divisions || []).map(d => d.id), live: true };
+    S.notify = { high: true, final: true };
+    evStatusNote = '';
+    await syncEvent(true);
+    $('evLink').value = '';
+    toast('Loaded ' + e.name);
+  } catch (err) { evStatus(err.message || String(err), true); }
   $('evBtn').disabled = false;
 }
+let syncing = false;
+async function syncEvent(first) {
+  const e = S.event, key = vexKey(); if (!e?.live || !key || syncing) return;
+  syncing = true;
+  try {
+    const teams = await vexApi(key, `/events/${e.id}/teams`);
+    S.teams = [...new Set(teams.map(t => String(t.number).toUpperCase()))];
+    S.teamNames = Object.fromEntries(teams.map(t => [String(t.number).toUpperCase(), t.team_name || '']));
+    let ms = [];
+    for (const d of e.divs || []) ms = ms.concat(await vexApi(key, `/events/${e.id}/divisions/${d}/matches`).catch(() => []));
+    const q = ms.filter(m => m.round === 2).sort((x, y) => x.matchnum - y.matchnum);
+    const teamsOf = m => (m.alliances || []).flatMap(a => (a.teams || []).map(t => t.team?.name)).filter(Boolean).map(x => String(x).toUpperCase());
+    const scoreOf = m => Math.max(0, ...(m.alliances || []).map(a => +a.score || 0));
+    const isScored = m => m.scored || scoreOf(m) > 0;
+    const old = new Set(S.matches.filter(m => m.src === 'vex').map(m => m.id));
+    const vex = [];
+    if (q.length) S.sched = q.map(m => { const ts = teamsOf(m); return { id: 'e' + m.id, num: m.matchnum, a: ts[0] || null, b: ts[1] || null, sur: false, mid: null, played: false }; });
+    else if (!S.sched.length) genSched();
+    q.filter(isScored).forEach(m => {
+      const ts = teamsOf(m), id = 'v' + m.id;
+      vex.push({ id, src: 'vex', kind: 'tw', a: ts[0] || null, b: ts[1] || null, score: scoreOf(m), sid: 'e' + m.id, label: 'Q' + m.matchnum, at: Date.parse(m.updated_at || m.started || m.scheduled || '') || m.matchnum });
+      const it = S.sched.find(x => x.id === 'e' + m.id); if (it) { it.mid = id; it.played = true; }
+    });
+    const sk = await vexApi(key, `/events/${e.id}/skills`).catch(() => []);
+    sk.filter(x => (x.type === 'driver' || x.type === 'programming') && x.score > 0).forEach(x => {
+      vex.push({ id: 'k' + (x.id || x.team?.name + x.type), src: 'vex', kind: x.type === 'driver' ? 'drv' : 'auto', a: String(x.team?.name || '').toUpperCase() || null, b: null, score: x.score, label: (x.type === 'driver' ? 'Driver' : 'Auto') + ' skills', at: 0 });
+    });
+    const prevHigh = Math.max(-1, ...S.matches.filter(m => m.kind === 'tw' && m.score != null).map(m => m.score));
+    S.matches = S.matches.filter(m => m.src !== 'vex').concat(vex).sort((x, y) => (x.at || 0) - (y.at || 0));
+    e.checked = Date.now();
+    save(); render();
+    if (!first) {
+      const fresh = vex.filter(m => !old.has(m.id));
+      const top = fresh.filter(m => m.kind === 'tw').sort((x, y) => y.score - x.score)[0];
+      if (top && S.notify.high && top.score > prevHigh) notify('New high score: ' + top.score, evName() + ' · ' + top.label + ' · ' + top.a + ' + ' + top.b);
+      else if (fresh.length && S.notify.final) fresh.slice(0, 3).forEach(m => notify(m.label + ': ' + m.score + ' points', evName() + (m.a ? ' · ' + m.a + (m.b ? ' + ' + m.b : '') : '')));
+    }
+  } catch (err) { evStatus('Couldn’t update from VEX Events: ' + (err.message || err), true); }
+  syncing = false;
+}
+setInterval(() => syncEvent(false), 60000);
 
 /* ---------- notifications ---------- */
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 4000); }
@@ -833,7 +908,7 @@ if (curLang !== 'en') {
   window.googleTranslateElementInit = () => new google.translate.TranslateElement({ pageLanguage: 'en', autoDisplay: false }, 'google_translate_element');
   const gs = document.createElement('script'); gs.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit'; document.head.appendChild(gs);
 }
-$('evKey').value = localStorage.getItem('iqtm.vexkey') || '';
+
 
 /* ---------- average score trend (line chart) ---------- */
 const C_AVG = '#0071ce', C_SCORE = '#d97706';
@@ -886,7 +961,7 @@ let trendRS; addEventListener('resize', () => { clearTimeout(trendRS); trendRS =
 const TXT_MARK = '----- IQTM DATA (keep this part to import back into IQTM) -----';
 const dataSig = () => { const str = JSON.stringify([S.teams, S.matches, S.sched]); let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return String(h); };
 function buildTxt() {
-  const lines = ['IQTM — ' + EVENT, 'Saved ' + new Date().toLocaleString(), ''];
+  const lines = ['IQTM — ' + evName(), 'Saved ' + new Date().toLocaleString(), ''];
   if (S.teams.length) lines.push('Teams: ' + S.teams.join(', '), '');
   lines.push('Results:');
   S.matches.forEach(m => lines.push(`  ${runLabel(m)} (${MODES[m.kind].name})${m.a ? ': ' + m.a + (m.b ? ' + ' + m.b : '') : ''} — ${m.score ?? 'not scored'}`));
@@ -898,7 +973,7 @@ function buildTxt() {
     S.teams.map(t => { const sc = S.matches.filter(m => isPair(m.kind) && m.score != null && (m.a === t || (m.b === t && !m.surB))).map(m => m.score); return [t, sc.length, avgOf(sc)]; })
       .sort((a, b) => b[2] - a[2]).forEach(([t, n, a], i) => lines.push(`  ${i + 1}. ${t}  ${n ? a.toFixed(1) : '—'}  (${n} matches)`));
   }
-  const data = { iqtm: 1, teams: S.teams, matches: S.matches, sched: S.sched, perTeam: S.perTeam, event: S.event, calc: S.calc, calcSrc: S.calcSrc, skTeam: S.skTeam };
+  const data = { iqtm: 1, teamNames: S.teamNames, teams: S.teams, matches: S.matches, sched: S.sched, perTeam: S.perTeam, event: S.event, calc: S.calc, calcSrc: S.calcSrc, skTeam: S.skTeam };
   lines.push('', TXT_MARK, JSON.stringify(data));
   return lines.join('\n');
 }
@@ -918,7 +993,7 @@ function importTxt(f) {
       const d = JSON.parse((i >= 0 ? t.slice(i + TXT_MARK.length) : t).trim());
       if (!d || !Array.isArray(d.matches)) throw 0;
       if ((S.matches.length || S.teams.length) && !confirm(`Replace the current teams and scores with the ones in ${f.name}?`)) return;
-      Object.assign(S, { teams: d.teams || [], matches: d.matches, sched: d.sched || [], perTeam: d.perTeam || S.perTeam, event: d.event || null, skTeam: d.skTeam || '', cur: null, scoring: null });
+      Object.assign(S, { teamNames: d.teamNames || {}, teams: d.teams || [], matches: d.matches, sched: d.sched || [], perTeam: d.perTeam || S.perTeam, event: d.event || null, skTeam: d.skTeam || '', cur: null, scoring: null });
       if (d.calc) { S.calc = d.calc; S.calcSrc = d.calcSrc || S.calcSrc; }
       S.live = { kind: 'match', state: 'idle', startAt: 0, dur: MATCH, mode: S.mode };
       localStorage.setItem('iqtm.savedSig', dataSig());
@@ -955,9 +1030,7 @@ function countTo(el, to, from = null, decimals = 0) {
 }
 // BlurText — words come into focus one after another
 // (skipped when the page is being translated, so the title translates as one phrase)
-if (!/googtrans=\/[^/]+\/(?!en\b)/.test(document.cookie)) document.querySelectorAll('h1.evname').forEach(h => {
-  h.innerHTML = h.textContent.split(' ').map((w, i) => `<span class="blur-word" style="animation-delay:${i * 0.12}s">${esc(w)}</span>`).join(' ');
-});
+function blurSplit(h) { h.innerHTML = h.textContent.split(' ').map((w, i) => `<span class="blur-word" style="animation-delay:${i * 0.12}s">${esc(w)}</span>`).join(' '); }
 // FadeContent — sections fade up as they scroll into view
 (() => {
   if (reduceMotion) return;

@@ -7,7 +7,9 @@ Match timer, scoring, points calculator, averages and skills rankings for VEX IQ
 - Official-style audience timer (3-2-1, Driver Control / Driver Switch) with the official timer sounds
 - Teamwork, Driver Skills, Autonomous Skills and Autonomous + Driver (30 s + 30 s) modes, 30 s field reset, Repeat
 - Points calculator with the current game's scoring (VEX IQ Level Up, manual v2.2) — update it by pasting the manual's scoring table
-- Match Schedule built automatically from your teams (or imported from a VEX Events event), and the timer follows it
+- Paste a VEX Events link: the tournament name, teams, schedule and scores load in and keep updating every minute, with notifications
+- Add a score any time (the timer is optional) — every score is its own entry and can be deleted
+- Match Schedule built automatically from your teams, and the timer follows it
 - Average score line graph, rankings by average, Robot Skills rankings, match results; teams optional
 - Optional notifications for new high scores and final scores
 - Scores download as a .txt when you leave the page, and import back in
