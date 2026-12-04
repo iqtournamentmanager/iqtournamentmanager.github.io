@@ -29,7 +29,25 @@ button,input,textarea,select{font:inherit}
 .nav nav{display:flex;gap:4px;flex:1}
 .nav nav a{color:var(--navy);font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.04em;padding:28px 14px 25px;border-bottom:3px solid transparent}
 .nav nav a:hover{color:var(--blue);border-bottom-color:var(--blue)}
-@media(max-width:980px){.nav nav{display:none}}
+.menu-btn{display:none;border:1px solid #c5cdd9;background:#fff;width:42px;height:38px;font-size:20px;cursor:pointer;color:var(--navy)}
+@media(max-width:980px){.nav nav{display:none}.menu-btn{display:block}.nav nav.open{display:flex;flex-direction:column;position:absolute;top:78px;left:0;right:0;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 8px 18px rgba(13,34,64,.1);padding:6px 0;z-index:30}.nav nav.open a{padding:12px 24px;border:0}.nav .in{position:relative}.nav .btn.blue{margin-left:auto}}
+.toast button{margin-left:12px;background:none;border:1px solid rgba(255,255,255,.5);color:#fff;font-weight:700;padding:2px 10px;cursor:pointer}
+/* big-screen rankings */
+.bigrank{position:fixed;inset:0;z-index:1100;background:radial-gradient(ellipse 95% 80% at 50% 0%,#3d3d3d 0%,#202020 48%,#0c0c0c 100%);color:#fff;display:none;flex-direction:column;align-items:center;padding:3vh 4vw;font-family:"Open Sans",Arial,sans-serif}
+.bigrank.on{display:flex}
+.bigrank h2{margin:0;font-size:4vh;font-weight:700}
+.bigrank .sub{color:#bdbdbd;font-size:2.2vh;margin:.6vh 0 2vh}
+.bigrank table{width:min(1100px,92vw)}
+.bigrank th{background:transparent;color:#9a9a9a;font-size:1.8vh;border-color:#333;padding:1vh 1.2vw}
+.bigrank td{font-size:3vh;border-color:#2c2c2c;padding:1.1vh 1.2vw;color:#fff}
+.bigrank tbody tr:nth-child(even){background:rgba(255,255,255,.03)}
+.bigrank .tm{font-size:2.8vh;background:#2f6fbe}
+.bigrank .nm{color:#bdbdbd;font-size:2.2vh;margin-left:1vw}
+.bigrank .av{font-weight:800;color:#fff}
+.bigrank .x{position:absolute;top:2vh;right:2vw;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#ddd;padding:6px 12px;font-weight:700;font-size:12px;cursor:pointer;text-transform:uppercase}
+.bigrank .wm{position:absolute;inset:0;background:url(vex-logo.png) center/70% no-repeat;filter:brightness(0) invert(1);opacity:.06;pointer-events:none}
+/* print: just the tables */
+@media print{.util,.nav,.banner,#loader,#timer,#teams,footer,.btn,.delx,.notify,.sched-ctrl,.trend-hd select,#ytbox,.toast{display:none!important}body{background:#fff}.card{box-shadow:none;border:0}section.block{margin-top:12px;break-inside:avoid}.fade-content{opacity:1!important;transform:none!important;filter:none!important}main .in{padding:0}}
 
 .banner{background:linear-gradient(100deg,var(--navy) 0%,#0b3a6e 60%,var(--blue) 100%);color:#fff;position:relative;overflow:hidden}
 .banner:before{content:"";position:absolute;right:-30px;top:50%;transform:translateY(-50%);width:760px;height:330px;background:url(vex-logo.png) center/contain no-repeat;filter:brightness(0) invert(1);opacity:.16;pointer-events:none}
@@ -233,7 +251,8 @@ footer .legal{text-align:center;padding:18px;font-size:13px;color:#9fb0c8}
 <div id="google_translate_element"></div>
 <div class="nav"><div class="in">
   <a class="brand" href="#top"><img src="logo.png" alt="IQTM logo"><div><b class="notranslate" translate="no">IQTM</b><span>Tournament Manager</span></div></a>
-  <nav><a href="#timer">Match Timer</a><a href="#scoring">Scoring</a><a href="#calc">Points Calc</a><a href="#schedule">Schedule</a><a href="#rankings">Rankings</a><a href="#skills">Skills</a><a href="#results">Results</a><a href="#teams">Teams</a></nav>
+  <button class="menu-btn" aria-label="Menu" onclick="document.querySelector('.nav nav').classList.toggle('open')">☰</button>
+  <nav onclick="if(event.target.tagName==='A')this.classList.remove('open')"><a href="#timer">Match Timer</a><a href="#scoring">Scoring</a><a href="#calc">Points Calc</a><a href="#schedule">Schedule</a><a href="#rankings">Rankings</a><a href="#skills">Skills</a><a href="#results">Results</a><a href="#teams">Teams</a></nav>
   <button class="btn blue" onclick="fullTimer()">Full screen timer</button>
 </div></div>
 
@@ -293,7 +312,7 @@ footer .legal{text-align:center;padding:18px;font-size:13px;color:#9fb0c8}
   <section class="block" id="schedule">
     <h2 class="sec">Match Schedule</h2>
     <div class="card">
-      <div class="hd"><h3 id="schedTitle">Teamwork Qualification Matches</h3><small id="schedSub"></small></div>
+      <div class="hd"><h3 id="schedTitle">Teamwork Qualification Matches</h3><span style="display:flex;gap:10px;align-items:center"><small id="schedSub"></small><button class="btn sm" onclick="window.print()">Print</button></span></div>
       <div class="notify"><b>Tell me about</b>
         <label><input type="checkbox" id="nHigh" onchange="setNotify('high',this.checked)"> New high scores</label>
         <label><input type="checkbox" id="nFinal" onchange="setNotify('final',this.checked)"> Every new score</label>
@@ -310,7 +329,7 @@ footer .legal{text-align:center;padding:18px;font-size:13px;color:#9fb0c8}
   </section>
 
   <section class="block" id="rankings">
-    <h2 class="sec">Rankings &amp; Average</h2>
+    <h2 class="sec">Rankings &amp; Average <span style="margin-left:auto;display:flex;gap:8px"><button class="btn sm" onclick="showBigRank()">Show on big screen</button><button class="btn sm" onclick="window.print()">Print</button></span></h2>
     <div class="card" style="margin-bottom:16px">
       <div class="trend-hd"><h3>Average score trend</h3><select id="trendSel" onchange="renderTrend()" aria-label="Show"><option value="">All teamwork matches</option></select></div>
       <div class="legend" id="trendLegend"><span><i style="background:#0071ce"></i>Running average</span><span><i class="dot" style="background:#d97706"></i>Match score</span></div>
@@ -342,6 +361,7 @@ footer .legal{text-align:center;padding:18px;font-size:13px;color:#9fb0c8}
 <footer>
   <div class="legal">IQTM is not affiliated with VEX Robotics or the REC Foundation.</div>
 </footer>
+<div class="bigrank" id="bigRank" onclick="if(event.target.classList.contains('x'))hideBigRank()"><div class="wm"></div><button class="x">Close (Esc)</button><h2 class="evname"></h2><div class="sub">Teamwork rankings · by average score</div><div id="bigRankBody"></div></div>
 <div id="ytbox"><div id="ytplayer"></div></div>
 
 <script>
@@ -473,7 +493,30 @@ function exitFull() {
   if ((document.fullscreenElement || document.webkitFullscreenElement) && ex) { try { const p = ex.call(document); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
 }
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (!(document.fullscreenElement || document.webkitFullscreenElement)) document.body.classList.remove('big'); }));
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('big')) exitFull(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.body.classList.contains('big')) exitFull();
+  if (e.key === 'Escape' && $('bigRank').classList.contains('on')) hideBigRank();
+  if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey && !e.target.matches?.('input,textarea,select')) { document.body.classList.contains('big') ? exitFull() : fullTimer(); }
+});
+function bigRankRows() {
+  const pairs = S.matches.filter(m => isPair(m.kind) && m.score != null);
+  return S.teams.map(t => { const sc = pairs.filter(m => m.a === t || (m.b === t && !m.surB)).map(m => m.score); return { t, n: sc.length, avg: avgOf(sc), hi: sc.length ? Math.max(...sc) : 0 }; })
+    .filter(r => r.n).sort((x, y) => y.avg - x.avg || y.hi - x.hi).slice(0, 10);
+}
+function paintBigRank() {
+  const rows = bigRankRows();
+  $('bigRankBody').innerHTML = rows.length ? `<table><thead><tr><th>Rank</th><th>Team</th><th class="r">Matches</th><th class="r">Average</th><th class="r">High</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td><b>${i + 1}</b></td><td>${badge(r.t)}<span class="nm">${esc(S.teamNames?.[r.t] || '')}</span></td><td class="r">${r.n}</td><td class="r av">${r.avg.toFixed(1)}</td><td class="r">${r.hi}</td></tr>`).join('')}</tbody></table>` : '<div class="sub" style="margin-top:20vh">Rankings show up here once teams have scores.</div>';
+}
+let bigRankTimer;
+function showBigRank() {
+  paintBigRank(); $('bigRank').classList.add('on');
+  const d = document.documentElement; try { const p = (d.requestFullscreen || d.webkitRequestFullscreen)?.call(d); p?.catch?.(() => {}); } catch (e) {}
+  clearInterval(bigRankTimer); bigRankTimer = setInterval(paintBigRank, 5000); // keeps up with new scores
+}
+function hideBigRank() {
+  $('bigRank').classList.remove('on'); clearInterval(bigRankTimer);
+  if (document.fullscreenElement && !document.body.classList.contains('big')) document.exitFullscreen?.().catch?.(() => {});
+}
 
 /* ---------- official sound: hidden YouTube timer video kept in sync with our clock ---------- */
 let yt = null, ytReady = false, ytFailed = location.protocol === 'file:', ytHold = 0, ytMuted = false;
@@ -716,10 +759,12 @@ function deleteRun(id) {
   const label = runLabel(m);
   if (m.src === 'vex' && !confirm(`${label} came from VEX Events. Delete it here anyway? (It may come back on the next update.)`)) return;
   if (m.src !== 'vex' && !confirm(`Delete ${label}${m.score != null ? ' (' + m.score + ' points)' : ''}?`)) return;
-  if (m.sid) { const it = S.sched.find(x => x.id === m.sid); if (it) { it.mid = null; it.played = false; } }
-  S.matches = S.matches.filter(x => x !== m);
+  const idx = S.matches.indexOf(m), it = m.sid && S.sched.find(x => x.id === m.sid), was = it && { mid: it.mid, played: it.played };
+  if (it) { it.mid = null; it.played = false; }
+  S.matches.splice(idx, 1);
   if (S.mode === 'tw' && S.sched.length && !matchRunning()) S.cur = null;
-  save(); render(); toast(label + ' deleted');
+  save(); render();
+  toast(label + ' deleted', 'Undo', () => { S.matches.splice(idx, 0, m); if (it) Object.assign(it, was); S.cur = null; save(); render(); toast(label + ' is back'); });
 }
 function renderResults() {
   const list = S.matches.slice().reverse();
@@ -883,7 +928,12 @@ async function syncEvent(first) {
 setInterval(() => syncEvent(false), 60000);
 
 /* ---------- notifications ---------- */
-function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 4000); }
+function toast(t, btn, fn) {
+  document.querySelectorAll('.toast').forEach(x => x.remove());
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = t;
+  if (btn) { const b = document.createElement('button'); b.textContent = btn; b.onclick = () => { d.remove(); fn(); }; d.appendChild(b); }
+  document.body.appendChild(d); setTimeout(() => d.remove(), btn ? 7000 : 4000);
+}
 function notify(title, body) {
   toast(title + ' — ' + body);
   if ('Notification' in window && Notification.permission === 'granted') { try { new Notification(title, { body, icon: 'logo.png', tag: 'iqtm-' + Date.now() }); } catch (e) {} }
@@ -1009,7 +1059,7 @@ addEventListener('beforeunload', e => {
 });
 
 function resetAll() { if (confirm('Clear all teams, matches, skills runs and scores?')) { const calc = S.calc, src = S.calcSrc; const nt = S.notify, pt = S.perTeam; S = fresh(); S.calc = calc; S.calcSrc = src; S.notify = nt; S.perTeam = pt; save(); render(); } }
-document.addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.matches('input,textarea,select,button')) { e.preventDefault(); if (!$('startBtn').disabled) startMatch(); } });
+document.addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.matches?.('input,textarea,select,button')) { e.preventDefault(); if (!$('startBtn').disabled) startMatch(); } });
 
 /* ---------- React Bits ports (vanilla JS versions of CountUp, BlurText, FadeContent, Squares) ---------- */
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
