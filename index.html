@@ -30,7 +30,8 @@ button,input,textarea,select{font:inherit}
 .nav .brand b{font-size:18px;font-weight:800;color:var(--navy);display:block}
 .nav .brand span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gray);font-weight:700}
 .nav nav{display:flex;gap:4px;flex:1}
-.nav nav a{color:var(--navy);font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.04em;padding:28px 14px 25px;border-bottom:3px solid transparent}
+.nav nav a{color:var(--navy);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.03em;padding:28px 9px 25px;border-bottom:3px solid transparent;white-space:nowrap}
+@media(max-width:1180px){.nav nav a{padding:28px 6px 25px;font-size:12px}.nav .in{gap:16px}}
 .nav nav a:hover{color:var(--blue);border-bottom-color:var(--blue)}
 .menu-btn{display:none;border:1px solid #c5cdd9;background:#fff;width:42px;height:38px;font-size:20px;cursor:pointer;color:var(--navy)}
 @media(max-width:980px){.nav nav{display:none}.menu-btn{display:block}.nav nav.open{display:flex;flex-direction:column;position:absolute;top:78px;left:0;right:0;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 8px 18px rgba(13,34,64,.1);padding:6px 0;z-index:30}.nav nav.open a{padding:12px 24px;border:0}.nav .in{position:relative}.nav .btn.blue{margin-left:auto}}
@@ -301,7 +302,7 @@ footer .legal{text-align:center;padding:18px;font-size:13px;color:#9fb0c8}
 <div class="nav"><div class="in">
   <a class="brand" href="#top"><img src="logo.png" alt="IQTM logo"><div><b class="notranslate" translate="no">IQTM</b><span>Tournament Manager</span></div></a>
   <button class="menu-btn" aria-label="Menu" onclick="document.querySelector('.nav nav').classList.toggle('open')">☰</button>
-  <nav onclick="if(event.target.tagName==='A')this.classList.remove('open')"><a href="#timer">Match Timer</a><a href="#scoring">Scoring</a><a href="#calc">Points Calc</a><a href="#schedule">Schedule</a><a href="#rankings">Rankings</a><a href="#skills">Skills</a><a href="#results">Results</a><a href="#teams">Teams</a></nav>
+  <nav onclick="if(event.target.tagName==='A')this.classList.remove('open')"><a href="#timer">Timer</a><a href="#scoring">Add Score</a><a href="#calc">Calculator</a><a href="#schedule">Schedule</a><a href="#rankings">Rankings</a><a href="#skills">Skills</a><a href="#results">Results</a><a href="#teams">Teams</a></nav>
   <button class="btn blue" onclick="fullTimer()">Full screen timer</button>
 </div></div>
 
@@ -382,7 +383,7 @@ footer .legal{text-align:center;padding:18px;font-size:13px;color:#9fb0c8}
   </section>
 
   <section class="block" id="rankings">
-    <h2 class="sec">Rankings &amp; Average <span style="margin-left:auto;display:flex;gap:8px"><button class="btn sm" onclick="showBigRank()">Show on big screen</button><button class="btn sm" onclick="window.print()">Print</button></span></h2>
+    <h2 class="sec">Rankings &amp; Average <span style="margin-left:auto;display:flex;gap:8px"><button class="btn sm" onclick="showBigRank()">Show on big screen</button><button class="btn sm" onclick="window.print()">Print</button><button class="btn sm" onclick="rankCSV()">Spreadsheet (.csv)</button></span></h2>
     <div class="card" style="margin-bottom:16px">
       <div class="trend-hd"><h3>Average score trend</h3><select id="trendSel" onchange="renderTrend()" aria-label="Show"><option value="">All teamwork matches</option></select></div>
       <div class="legend" id="trendLegend"><span><i style="background:#0071ce"></i>Running average</span><span><i class="dot" style="background:#d97706"></i>Match score</span></div>
@@ -819,6 +820,13 @@ function renderRankings() {
   }).sort((x, y) => y.avg - x.avg || y.hi - x.hi || y.n - x.n).map((r, i) => ({ ...r, rank: i + 1 }));
   const qy = ($('rankSearch')?.value || '').trim().toLowerCase(), shown = qy ? rows.filter(r => r.t.toLowerCase().includes(qy) || (S.teamNames?.[r.t] || '').toLowerCase().includes(qy)) : rows;
   $('rankTable').innerHTML = !shown.length ? '<div class="empty">No team matches that.</div>' : `<table><thead><tr><th>Rank</th><th>Team</th><th class="r">Matches</th><th class="r">Average</th><th class="r">High score</th><th class="r">Total points</th></tr></thead><tbody>${shown.map(r => `<tr><td class="rk">${r.rank}</td><td>${badge(r.t)}${S.teamNames?.[r.t] ? ` <span class="muted">${esc(S.teamNames[r.t])}</span>` : ''}</td><td class="r">${r.n}</td><td class="r avg">${r.n ? r.avg.toFixed(1) : '—'}</td><td class="r">${r.n ? r.hi : '—'}</td><td class="r">${r.tot}</td></tr>`).join('')}</tbody></table>`;
+}
+function rankCSV() {
+  const pairs = S.matches.filter(m => avgKind(m.kind) && m.score != null);
+  const rows = S.teams.map(t => { const sc = pairs.filter(m => m.a === t || (m.b === t && !m.surB)).map(m => m.score); return [t, S.teamNames?.[t] || '', sc.length, sc.length ? avgOf(sc).toFixed(1) : '', sc.length ? Math.max(...sc) : '', sc.join(' ')]; })
+    .sort((x, y) => (+y[3] || -1) - (+x[3] || -1));
+  const csv = [['Rank', 'Team', 'Name', 'Matches', 'Average', 'High', 'Scores'], ...rows.map((r, i) => [i + 1, ...r])].map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = evName().replace(/[^\w-]+/g, '-') + '-rankings.csv'; a.click();
 }
 function renderSkills() {
   const runs = S.matches.filter(m => !isPair(m.kind) && m.score != null);

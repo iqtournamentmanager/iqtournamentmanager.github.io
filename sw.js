@@ -1,6 +1,6 @@
 // IQTM offline support: keep the page and images cached so scoring works without internet.
 // Network first (so updates show up right away), cache as the fallback.
-const CACHE = 'iqtm-v3';
+const CACHE = 'iqtm-v4';
 const FILES = ['./', './index.html', './logo.png', './vex-logo.png', './icon-192.png', './icon-512.png', './manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
