@@ -32,6 +32,24 @@ button,input,textarea,select{font:inherit}
 .menu-btn{display:none;border:1px solid #c5cdd9;background:#fff;width:42px;height:38px;font-size:20px;cursor:pointer;color:var(--navy)}
 @media(max-width:980px){.nav nav{display:none}.menu-btn{display:block}.nav nav.open{display:flex;flex-direction:column;position:absolute;top:78px;left:0;right:0;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 8px 18px rgba(13,34,64,.1);padding:6px 0;z-index:30}.nav nav.open a{padding:12px 24px;border:0}.nav .in{position:relative}.nav .btn.blue{margin-left:auto}}
 .toast button{margin-left:12px;background:none;border:1px solid rgba(255,255,255,.5);color:#fff;font-weight:700;padding:2px 10px;cursor:pointer}
+.tm{cursor:pointer}
+.tm.mine{background:#f59e0b;color:#1b2332}
+tr.mine td{background:#fff8e6}
+.teamcard-bg{position:fixed;inset:0;background:rgba(13,34,64,.45);z-index:1050;display:none;align-items:center;justify-content:center;padding:20px}
+.teamcard-bg.on{display:flex}
+.teamcard{background:#fff;width:min(460px,100%);max-height:86vh;overflow:auto;border-top:5px solid var(--blue);box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.teamcard .top{display:flex;justify-content:space-between;align-items:flex-start;padding:16px 18px 8px}
+.teamcard h3{margin:0;font-size:22px;color:var(--navy)}
+.teamcard .nm{color:var(--muted);font-size:14px}
+.teamcard .close{border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted)}
+.teamcard .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px 18px 12px}
+.teamcard .nums div{background:#f4f8fc;padding:8px 10px}
+.teamcard .nums b{display:block;font-size:22px;color:var(--navy)}
+.teamcard .nums span{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.teamcard h4{margin:6px 18px 6px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.teamcard ul{list-style:none;margin:0 0 10px;padding:0 18px}
+.teamcard li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.teamcard .acts{display:flex;gap:8px;padding:6px 18px 16px}
 /* big-screen rankings */
 .bigrank{position:fixed;inset:0;z-index:1100;background:radial-gradient(ellipse 95% 80% at 50% 0%,#3d3d3d 0%,#202020 48%,#0c0c0c 100%);color:#fff;display:none;flex-direction:column;align-items:center;padding:3vh 4vw;font-family:"Open Sans",Arial,sans-serif}
 .bigrank.on{display:flex}
@@ -321,6 +339,7 @@ footer .legal{text-align:center;padding:18px;font-size:13px;color:#9fb0c8}
       <div class="sched-ctrl">
         <label>Matches per team<input type="number" id="perTeam" min="1" max="20" style="width:90px" onchange="S.perTeam=Math.max(1,Math.min(20,+this.value||4));autoSched(true)"></label>
         <label class="grow">Show team<select id="schedFilter" onchange="renderSchedule()"><option value="">All teams</option></select></label>
+        <label>My team<select id="myTeam" onchange="setMyTeam(this.value)"><option value="">—</option></select></label>
         <div class="ctrls"><button class="btn sm" onclick="rebuildSched()">Rebuild schedule</button></div>
       </div>
       <div class="sched-msg" id="schedMsg"></div>
@@ -361,6 +380,7 @@ footer .legal{text-align:center;padding:18px;font-size:13px;color:#9fb0c8}
 <footer>
   <div class="legal">IQTM is not affiliated with VEX Robotics or the REC Foundation.</div>
 </footer>
+<div class="teamcard-bg" id="teamCard" onclick="if(event.target===this)closeTeam()"><div class="teamcard" id="teamCardBody"></div></div>
 <div class="bigrank" id="bigRank" onclick="if(event.target.classList.contains('x'))hideBigRank()"><div class="wm"></div><button class="x">Close (Esc)</button><h2 class="evname"></h2><div class="sub">Teamwork rankings · by average score</div><div id="bigRankBody"></div></div>
 <div id="ytbox"><div id="ytplayer"></div></div>
 
@@ -388,7 +408,7 @@ const DEFAULT_CALC = [
   { n: 'L4 Goal', p: 16, d: 'Yellow Bean Bags only' },
 ];
 
-function fresh() { return { teams: [], matches: [], cur: null, skTeam: '', mode: 'tw', scoring: null, calc: DEFAULT_CALC.map(x => ({ ...x })), calcSrc: { ...DEFAULT_SRC }, live: { kind: 'match', state: 'idle', startAt: 0, dur: MATCH, mode: 'tw' }, sched: [], perTeam: 4, autoRun: false, form: { kind: 'tw' }, teamNames: {}, lastTimer: null, notify: { high: false, final: false }, event: null }; }
+function fresh() { return { teams: [], matches: [], cur: null, skTeam: '', mode: 'tw', scoring: null, calc: DEFAULT_CALC.map(x => ({ ...x })), calcSrc: { ...DEFAULT_SRC }, live: { kind: 'match', state: 'idle', startAt: 0, dur: MATCH, mode: 'tw' }, sched: [], perTeam: 4, autoRun: false, form: { kind: 'tw' }, teamNames: {}, lastTimer: null, myTeam: '', notify: { high: false, final: false }, event: null }; }
 let S; try { S = { ...fresh(), ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; } catch (e) { S = fresh(); }
 S.matches.forEach(m => { if (!m.kind) m.kind = 'tw'; });
 if (!S.calcSrc) { S.calc = DEFAULT_CALC.map(x => ({ ...x })); S.calcSrc = { ...DEFAULT_SRC }; } // replace old placeholder items
@@ -604,7 +624,7 @@ setInterval(tick, 100);
 
 /* ---------- labels ---------- */
 function runLabel(m) { if (m.label) return m.label; const same = S.matches.filter(x => x.kind === m.kind); return MODES[m.kind].run + ' ' + (same.indexOf(m) + 1); }
-const badge = t => t ? `<span class="tm notranslate" translate="no">${esc(t)}</span>` : '';
+const badge = t => t ? `<span class="tm notranslate${t === S.myTeam ? ' mine' : ''}" translate="no" data-team="${esc(t)}" title="${esc(S.teamNames?.[t] || 'Team ' + t)} — click for details">${esc(t)}</span>` : '';
 function whoHTML(m) {
   if (isPair(m.kind)) return m.a ? `${badge(m.a)} + ${badge(m.b)}` : '<span class="muted">No teams</span>';
   return m.a ? badge(m.a) : '<span class="muted">No team</span>';
@@ -660,7 +680,8 @@ function addScore(points) {
   const v = Math.max(0, Math.round(points ?? (+$('addPts').value || 0)));
   const a = ($('addA')?.value || '').trim().toUpperCase() || null, b = pair ? (($('addB')?.value || '').trim().toUpperCase() || null) : null;
   [a, b].forEach(t => { if (t && !S.teams.includes(t)) S.teams.push(t); });
-  const sid = f.sid && f.a === a && f.b === b ? f.sid : null;
+  // link to the schedule: the filled-in match, or the first unplayed scheduled match with this same pair
+  const sid = f.sid && f.a === a && f.b === b ? f.sid : (f.kind === 'tw' && a && b ? S.sched.find(x => !x.mid && ((x.a === a && x.b === b) || (x.a === b && x.b === a)))?.id || null : null);
   const others = S.matches.filter(x => x.kind === f.kind && x.score != null).map(x => x.score);
   const prevHigh = others.length ? Math.max(...others) : null;
   const m = { id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind: f.kind, a, b, score: v, sid, surB: sid ? !!f.sur : false, at: Date.now() };
@@ -827,7 +848,7 @@ function renderSchedule() {
   $('schedTable').innerHTML = `<table><thead><tr><th>Match</th><th>Teams</th><th class="r">Score</th><th>Status</th></tr></thead><tbody>${rows.map(x => {
     const m = x.mid && S.matches.find(y => y.id === x.mid);
     const st = x.id === live ? '<span class="pill ok">On field</span>' : m && m.score != null ? '<span class="pill ok">Final</span>' : x.played ? `<a onclick="scoreSched('${x.id}')" style="cursor:pointer"><span class="pill no">Add score</span></a>` : x === next ? '<span class="pill ok">Up next</span>' : `<a onclick="scoreSched('${x.id}')" style="cursor:pointer" title="Add a score for this match"><span class="pill no">Upcoming</span></a>`;
-    return `<tr class="${x.id === live || (!live && x === next) ? 'now' : m ? 'done' : ''}"><td><b translate="no">Q${x.num}</b></td><td>${x.a ? badge(x.a) : '<span class="muted">TBD</span>'} + ${x.b ? badge(x.b) : '<span class="muted">TBD</span>'}${x.sur ? '<span class="sur" title="Surrogate — doesn’t count for this team">*</span>' : ''}</td><td class="r avg">${m && m.score != null ? m.score : '—'}</td><td>${st}</td></tr>`;
+    return `<tr class="${x.id === live || (!live && x === next) ? 'now' : m ? 'done' : ''}${S.myTeam && (x.a === S.myTeam || x.b === S.myTeam) ? ' mine' : ''}"><td><b translate="no">Q${x.num}</b></td><td>${x.a ? badge(x.a) : '<span class="muted">TBD</span>'} + ${x.b ? badge(x.b) : '<span class="muted">TBD</span>'}${x.sur ? '<span class="sur" title="Surrogate — doesn’t count for this team">*</span>' : ''}</td><td class="r avg">${m && m.score != null ? m.score : '—'}</td><td>${st}</td></tr>`;
   }).join('')}</tbody></table>${S.sched.some(x => x.sur) ? '<div class="muted" style="padding:8px 14px">* Surrogate: with an odd number of teams, one team per round plays an extra match that doesn’t count toward its average.</div>' : ''}`;
 }
 // Import an event from VEX Events (needs the user's own API key; the site allows browser requests)
@@ -854,7 +875,7 @@ function renderLoader() {
   if (evStatusNote) h += `<span class="${evStatusErr ? 'err' : ''}">${esc(evStatusNote)}</span>`;
   else if (e?.live) h += `<span class="live">Live from VEX Events</span><span>Updated ${new Date(e.checked || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · checks every minute</span>`;
   else h += '<span>Teams, schedule and scores fill in by themselves. You’ll get a notification when new scores come in.</span>';
-  if (e) h += `<a onclick="leaveEvent()">Go back to the demo</a>`;
+  if (e) h += `<a onclick="shareEvent()">Copy share link</a><a onclick="leaveEvent()">Go back to the demo</a>`;
   h += `<a onclick="$('evKeyRow').classList.toggle('open')">${vexKey() ? 'Change API key' : 'Use my own API key'}</a>`;
   $('evStatus').innerHTML = h;
 }
@@ -1108,6 +1129,44 @@ function blurSplit(h) { h.innerHTML = h.textContent.split(' ').map((w, i) => `<s
     requestAnimationFrame(draw);
   })();
 })();
+
+/* ---------- team card ---------- */
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-team]'); if (b && !e.target.closest('#bigRank')) openTeam(b.dataset.team); });
+function openTeam(t) {
+  const runs = S.matches.filter(m => m.score != null && (m.a === t || m.b === t));
+  const tw = runs.filter(m => isPair(m.kind) && (m.a === t || !m.surB)).map(m => m.score);
+  const rk = S.teams.map(x => { const sc = S.matches.filter(m => isPair(m.kind) && m.score != null && (m.a === x || (m.b === x && !m.surB))).map(m => m.score); return [x, sc.length ? avgOf(sc) : -1]; }).sort((a, b) => b[1] - a[1]).findIndex(r => r[0] === t) + 1;
+  const up = S.sched.filter(x => !x.mid && !x.played && (x.a === t || x.b === t)).slice(0, 4);
+  $('teamCardBody').innerHTML = `<div class="top"><div><h3 translate="no">${esc(t)}</h3><div class="nm">${esc(S.teamNames?.[t] || '')}</div></div><button class="close" onclick="closeTeam()" aria-label="Close">×</button></div>
+    <div class="nums"><div><b>${tw.length ? avgOf(tw).toFixed(1) : '—'}</b><span>Average</span></div><div><b>${tw.length ? Math.max(...tw) : '—'}</b><span>Best</span></div><div><b>${tw.length ? '#' + rk : '—'}</b><span>Rank</span></div></div>
+    <h4>Scores</h4><ul>${runs.length ? runs.slice().reverse().map(m => `<li><span>${esc(runLabel(m))} · ${MODES[m.kind].name}${m.b ? ' · with ' + esc(m.a === t ? m.b : m.a) : ''}</span><b>${m.score}</b></li>`).join('') : '<li class="muted">No scores yet</li>'}</ul>
+    ${up.length ? `<h4>Coming up</h4><ul>${up.map(x => `<li><span>Q${x.num}</span><span>with ${esc(x.a === t ? x.b : x.a)}</span></li>`).join('')}</ul>` : ''}
+    <div class="acts">${S.myTeam === t ? '<button class="btn sm" onclick="setMyTeam(\'\');closeTeam()">This isn’t my team</button>' : `<button class="btn sm blue" onclick="setMyTeam('${esc(t)}');closeTeam()">This is my team</button>`}</div>`;
+  $('teamCard').classList.add('on');
+}
+function closeTeam() { $('teamCard').classList.remove('on'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTeam(); });
+
+/* ---------- my team: highlight + heads-up when it's up next ---------- */
+function setMyTeam(t) {
+  S.myTeam = t || ''; save();
+  setTimeout(render, t ? 1500 : 0); // let the 'Following' message show before any up-next alert
+  if (t) { toast('Following ' + t + ' — you’ll get a heads-up when it’s up next'); if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); }
+}
+let lastUpNext = null;
+function checkUpNext() {
+  if (!S.myTeam) return;
+  const nx = S.sched.filter(x => !x.mid && !x.played).slice(0, 2).find(x => x.a === S.myTeam || x.b === S.myTeam);
+  if (nx && nx.id !== lastUpNext) { lastUpNext = nx.id; if (S._seenUp !== nx.id) { S._seenUp = nx.id; save(); notify(S.myTeam + ' is up soon', 'Q' + nx.num + ' with ' + (nx.a === S.myTeam ? nx.b : nx.a) + ' — head to the field'); } }
+}
+const _render = render; render = function () { _render(); const sel = $('myTeam'); sel.innerHTML = '<option value="">—</option>' + S.teams.map(t => `<option ${t === S.myTeam ? 'selected' : ''}>${esc(t)}</option>`).join(''); checkUpNext(); };
+
+/* ---------- share link: opens IQTM with the tournament loading ---------- */
+function shareEvent() {
+  const u = location.origin + location.pathname + '?event=' + encodeURIComponent(S.event.sku);
+  (navigator.clipboard?.writeText(u) || Promise.reject()).then(() => toast('Link copied — anyone who opens it sees ' + evName()), () => prompt('Copy this link:', u));
+}
+(() => { const q = new URLSearchParams(location.search).get('event'); if (q && q.toUpperCase() !== S.event?.sku) { $('evLink').value = q; setTimeout(loadEvent, 300); } })();
 
 render(); tick();
 </script>
