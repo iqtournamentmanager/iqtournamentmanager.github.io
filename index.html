@@ -165,6 +165,7 @@ body.big .timer:hover{cursor:default}
 .kind{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:2px 7px;background:#eef2f7;color:var(--navy);white-space:nowrap}
 .kind.drv{background:#e3f1fd;color:var(--blue-d)}
 .kind.auto{background:#fff3dc;color:#9a6200}
+.kind.fin{background:#fde8e8;color:#a61b1b}
 .kind.mix{background:#ecebff;color:#4b3fb5}
 /* points calculator */
 .calc-row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
@@ -199,7 +200,7 @@ body.big .timer:hover{cursor:default}
 #evKeyRow.open{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #evKeyRow input{padding:8px 10px;border:1px solid #c5cdd9;min-width:260px}
 /* add a score */
-.seg{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid #c5cdd9;margin-bottom:12px}
+.seg{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid #c5cdd9;margin-bottom:12px}
 .seg button{border:0;border-right:1px solid #c5cdd9;background:#fff;padding:8px 4px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;line-height:1.2}
 .seg button:last-child{border-right:0}
 .seg button.on{background:var(--blue);color:#fff}
@@ -330,6 +331,7 @@ footer .legal{text-align:center;padding:18px;font-size:13px;color:#9fb0c8}
         <button data-m="drv" onclick="setMode('drv')">Driver Skills</button>
         <button data-m="auto" onclick="setMode('auto')">Autonomous Skills</button>
         <button data-m="mix" onclick="setMode('mix')">Autonomous + Driver</button>
+        <button data-m="fin" onclick="setMode('fin')">Finals</button>
       </div>
       <div class="timer" id="timerBox">
         <div class="wm"><img src="vex-logo.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'VEX IQ'}))"></div>
@@ -374,6 +376,8 @@ footer .legal{text-align:center;padding:18px;font-size:13px;color:#9fb0c8}
       </div>
       <div class="sched-msg" id="schedMsg"></div>
       <div id="schedTable"></div>
+      <div class="hd" style="border-top:1px solid var(--line)"><h3>Finals</h3><span style="display:flex;gap:8px;align-items:center"><label class="muted" style="font-size:12px">Teams in finals <input type="number" id="finalsN" min="2" step="2" style="width:60px;padding:4px" onchange="S.finalsN=Math.max(2,(+this.value||6)>>1<<1);save()"></label><button class="btn sm" onclick="buildFinals()">Build from rankings</button></span></div>
+      <div id="finalsTable"></div>
     </div>
   </section>
 
@@ -422,6 +426,7 @@ const MODES = {
   drv:  { name: 'Driver Skills',     title: 'Driver Skills Timer',  run: 'Driver Run', pair: false },
   auto: { name: 'Autonomous Skills', title: 'Autonomous Skills Timer', run: 'Auto Run', pair: false },
   mix:  { name: 'Autonomous + Driver', title: 'Autonomous + Driver Timer', run: 'Auto+Driver', pair: true },
+  fin:  { name: 'Finals', title: 'Finals Match Timer', run: 'Final', pair: true },
 };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -438,13 +443,14 @@ const DEFAULT_CALC = [
   { n: 'L4 Goal', p: 16, d: 'Yellow Bean Bags only' },
 ];
 
-function fresh() { return { teams: [], matches: [], cur: null, skTeam: '', mode: 'tw', scoring: null, calc: DEFAULT_CALC.map(x => ({ ...x })), calcSrc: { ...DEFAULT_SRC }, live: { kind: 'match', state: 'idle', startAt: 0, dur: MATCH, mode: 'tw' }, sched: [], perTeam: 4, autoRun: false, form: { kind: 'tw' }, teamNames: {}, lastTimer: null, myTeam: '', notify: { high: false, final: false }, event: null }; }
+function fresh() { return { teams: [], matches: [], cur: null, skTeam: '', mode: 'tw', scoring: null, calc: DEFAULT_CALC.map(x => ({ ...x })), calcSrc: { ...DEFAULT_SRC }, live: { kind: 'match', state: 'idle', startAt: 0, dur: MATCH, mode: 'tw' }, sched: [], perTeam: 4, autoRun: false, form: { kind: 'tw' }, finals: [], finalsN: 6, teamNames: {}, lastTimer: null, myTeam: '', notify: { high: false, final: false }, event: null }; }
 let S; try { S = { ...fresh(), ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; } catch (e) { S = fresh(); }
 S.matches.forEach(m => { if (!m.kind) m.kind = 'tw'; });
 if (!S.calcSrc) { S.calc = DEFAULT_CALC.map(x => ({ ...x })); S.calcSrc = { ...DEFAULT_SRC }; } // replace old placeholder items
 if (!S.live.mode) S.live.mode = S.mode;
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 const isPair = k => MODES[k].pair;
+const avgKind = k => k === 'tw' || k === 'mix'; // finals don't count toward averages
 
 const evName = () => S.event?.name || 'Demo Tournament ' + new Date().getFullYear();
 const translating = /googtrans=\/[^/]+\/(?!en\b)/.test(document.cookie);
@@ -468,7 +474,7 @@ function pickNext() {
   if (S.teams.length < 2) return null;
   const count = {}, met = {};
   S.teams.forEach(t => { count[t] = 0; met[t] = {}; });
-  S.matches.filter(m => isPair(m.kind)).forEach(m => [m.a, m.b].forEach((t, i) => { if (t in count) { count[t]++; met[t][i ? m.a : m.b] = 1; } }));
+  S.matches.filter(m => avgKind(m.kind)).forEach(m => [m.a, m.b].forEach((t, i) => { if (t in count) { count[t]++; met[t][i ? m.a : m.b] = 1; } }));
   const byCount = S.teams.slice().sort(() => Math.random() - .5).sort((x, y) => count[x] - count[y]);
   const a = byCount[0];
   const b = byCount.slice(1).sort((x, y) => (met[a][x] || 0) - (met[a][y] || 0) || count[x] - count[y])[0];
@@ -490,7 +496,8 @@ function setMode(m) {
   save(); render(); tick();
 }
 const nextSched = () => { const it = S.sched.find(x => !x.mid && !x.played); return it ? { a: it.a, b: it.b, sid: it.id, sur: it.sur, num: it.num } : null; };
-const nextPair = () => (S.mode === 'tw' && S.sched.length) ? nextSched() : pickNext();
+const nextFinal = () => { const it = S.finals.find(x => !x.mid && !x.played); return it ? { a: it.a, b: it.b, sid: it.id, num: it.num, fin: true } : null; };
+const nextPair = () => S.mode === 'fin' ? nextFinal() : (S.mode === 'tw' && S.sched.length) ? nextSched() : pickNext();
 function startMatch() {
   if (isPair(S.mode) && !S.cur) S.cur = nextPair();
   S.live = { kind: 'match', state: 'running', startAt: Date.now() + LEAD * 1000, dur: MATCH, mode: S.mode };
@@ -499,9 +506,9 @@ function startMatch() {
 function finishMatch() {
   const L = S.live, k = L.mode;
   const info = isPair(k)
-    ? { kind: k, a: S.cur?.a || null, b: S.cur?.b || null, sid: S.cur?.sid || null, sur: !!S.cur?.sur, from: S.cur?.num ? 'Q' + S.cur.num : 'the match you just played' }
+    ? { kind: k, a: S.cur?.a || null, b: S.cur?.b || null, sid: S.cur?.sid || null, sur: !!S.cur?.sur, from: S.cur?.num ? (S.cur.fin ? 'Final ' : 'Q') + S.cur.num : 'the match you just played' }
     : { kind: k, a: S.skTeam || null, b: null, from: 'the run you just did' };
-  if (info.sid) { const it = S.sched.find(x => x.id === info.sid); if (it) it.played = true; }
+  if (info.sid) { const it = findItem(info.sid); if (it) it.played = true; }
   S.lastTimer = info; S.form = { ...info, v: Date.now() };
   if (isPair(k)) { S.cur = null; S.cur = nextPair(); }
   S.live = { kind: 'setup', state: 'running', startAt: L.startAt + L.dur * 1000, dur: SETUP, mode: k };
@@ -526,7 +533,7 @@ function repeatMatch() {
   const lt = S.lastTimer;
   if (lt) {
     S.mode = lt.kind;
-    if (lt.sid) { const it = S.sched.find(x => x.id === lt.sid); if (it && !it.mid) it.played = false; }
+    if (lt.sid) { const it = findItem(lt.sid); if (it && !it.mid) it.played = false; }
     if (isPair(lt.kind)) S.cur = { a: lt.a, b: lt.b, sid: lt.sid, sur: lt.sur, num: S.sched.find(x => x.id === lt.sid)?.num }; else S.skTeam = lt.a || '';
   }
   startMatch();
@@ -549,7 +556,7 @@ document.addEventListener('keydown', e => {
   if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey && !e.target.matches?.('input,textarea,select')) { document.body.classList.contains('big') ? exitFull() : fullTimer(); }
 });
 function bigRankRows() {
-  const pairs = S.matches.filter(m => isPair(m.kind) && m.score != null);
+  const pairs = S.matches.filter(m => avgKind(m.kind) && m.score != null);
   return S.teams.map(t => { const sc = pairs.filter(m => m.a === t || (m.b === t && !m.surB)).map(m => m.score); return { t, n: sc.length, avg: avgOf(sc), hi: sc.length ? Math.max(...sc) : 0 }; })
     .filter(r => r.n).sort((x, y) => y.avg - x.avg || y.hi - x.hi).slice(0, 10);
 }
@@ -603,7 +610,7 @@ function ytSync(rem, pre) {
   if (!useYT()) return;
   const L = S.live, st = yt.getPlayerState(), playing = st === 1 || st === 3;
   // the video has driver-switch beeps at 0:35/0:25 — silence them outside Teamwork
-  const hush = L.kind === 'match' && L.mode !== 'tw' && pre <= 0 && rem <= 36 && rem > 24;
+  const hush = L.kind === 'match' && L.mode !== 'tw' && L.mode !== 'fin' && pre <= 0 && rem <= 36 && rem > 24;
   if (hush !== ytMuted) { ytMuted = hush; hush ? yt.mute() : yt.unMute(); }
   if (L.kind === 'match' && L.state === 'running' && rem > 0) {
     const vt = pre > 0 ? YT_START - pre : YT_START + (L.dur - rem);
@@ -650,7 +657,7 @@ function tick() {
   if (last && L.state === 'running' && L.kind === 'match') {
     if (last.pre > 0) { if (Math.ceil(pre) < Math.ceil(last.pre) && pre > 0) beep(660, .12, 'sine', .3); if (pre <= 0) { beep(523, .5, 'sawtooth', .22); beep(784, .5, 'sawtooth', .18); } }
     else {
-      if (L.mode === 'tw' && [35, 25].some(t => last.rem > t && rem <= t)) { beep(988, .12); beep(988, .12, 'square', .2, .18); }
+      if ((L.mode === 'tw' || L.mode === 'fin') && [35, 25].some(t => last.rem > t && rem <= t)) { beep(988, .12); beep(988, .12, 'square', .2, .18); }
       // Auto + Driver: signal the switch from autonomous to driver at 0:30 (always, even with the video)
       if (L.mode === 'mix' && last.rem > 30 && rem <= 30) { beep(880, .25, 'square', .3, 0, true); beep(1175, .4, 'square', .3, .28, true); }
     }
@@ -683,7 +690,7 @@ const avgOf = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
 /* ---------- page ---------- */
 function render() {
   const L = S.live, setup = L.kind === 'setup', running = matchRunning(), pair = isPair(S.mode);
-  if (pair && !running) { if (S.mode === 'tw' && S.sched.length) S.cur = nextSched(); else if (!S.cur || S.cur.sid) S.cur = pickNext(); }
+  if (pair && !running) { if (S.mode === 'fin') S.cur = nextFinal(); else if (S.mode === 'tw' && S.sched.length) S.cur = nextSched(); else if (!S.cur || S.cur.sid) S.cur = pickNext(); }
   $('timerTitle').textContent = MODES[running ? L.mode : S.mode].title;
   document.querySelectorAll('#modes button').forEach(b => { b.classList.toggle('on', b.dataset.m === (running ? L.mode : S.mode)); b.disabled = running; });
   if (pair) {
@@ -699,7 +706,7 @@ function render() {
   $('stopBtn').style.display = running ? '' : 'none';
   $('autoRun').checked = !!S.autoRun;
   if (document.activeElement !== $('teamsIn')) $('teamsIn').value = S.teams.join('\n');
-  const sc = S.matches.filter(m => isPair(m.kind) && m.score != null).map(m => m.score);
+  const sc = S.matches.filter(m => avgKind(m.kind) && m.score != null).map(m => m.score);
   countTo($('stTeams'), S.teams.length);
   countTo($('stPlayed'), S.matches.length);
   countTo($('stAvg'), avgOf(sc), null, 1);
@@ -713,7 +720,7 @@ function renderScoring() {
   const ta = same && $('addA') ? $('addA').value : (f.a || ''), tb = same && $('addB') ? $('addB').value : (f.b || '');
   $('scoringBd').dataset.v = String(f.v || 0);
   $('scoringBd').innerHTML = `
-    <div class="seg">${Object.entries(MODES).map(([k, v]) => `<button class="${k === f.kind ? 'on' : ''}" onclick="setFormKind('${k}')">${{ tw: 'Teamwork', drv: 'Driver', auto: 'Auto', mix: 'Auto + Driver' }[k]}</button>`).join('')}</div>
+    <div class="seg">${Object.entries(MODES).map(([k, v]) => `<button class="${k === f.kind ? 'on' : ''}" onclick="setFormKind('${k}')">${{ tw: 'Teamwork', drv: 'Driver', auto: 'Auto', mix: 'Auto + Driver', fin: 'Finals' }[k]}</button>`).join('')}</div>
     ${f.from ? `<div class="add-from">Filled in from ${esc(f.from)}</div>` : ''}
     <datalist id="teamList">${S.teams.map(t => `<option value="${esc(t)}">${esc(S.teamNames?.[t] || '')}</option>`).join('')}</datalist>
     <div class="add-teams"><input id="addA" list="teamList" placeholder="${pair ? 'Team 1' : 'Team'} (optional)" value="${esc(ta)}">${pair ? `<span>+</span><input id="addB" list="teamList" placeholder="Team 2 (optional)" value="${esc(tb)}">` : ''}</div>
@@ -729,12 +736,12 @@ function addScore(points) {
   const a = ($('addA')?.value || '').trim().toUpperCase() || null, b = pair ? (($('addB')?.value || '').trim().toUpperCase() || null) : null;
   [a, b].forEach(t => { if (t && !S.teams.includes(t)) S.teams.push(t); });
   // link to the schedule: the filled-in match, or the first unplayed scheduled match with this same pair
-  const sid = f.sid && f.a === a && f.b === b ? f.sid : (f.kind === 'tw' && a && b ? S.sched.find(x => !x.mid && ((x.a === a && x.b === b) || (x.a === b && x.b === a)))?.id || null : null);
+  const sid = f.sid && f.a === a && f.b === b ? f.sid : (f.kind === 'fin' && a && b ? S.finals.find(x => !x.mid && ((x.a === a && x.b === b) || (x.a === b && x.b === a)))?.id || null : f.kind === 'tw' && a && b ? S.sched.find(x => !x.mid && ((x.a === a && x.b === b) || (x.a === b && x.b === a)))?.id || null : null);
   const others = S.matches.filter(x => x.kind === f.kind && x.score != null).map(x => x.score);
   const prevHigh = others.length ? Math.max(...others) : null;
   const m = { id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind: f.kind, a, b, score: v, sid, surB: sid ? !!f.sur : false, at: Date.now() };
   S.matches.push(m);
-  if (sid) { const it = S.sched.find(x => x.id === sid); if (it) { it.mid = m.id; it.played = true; } }
+  if (sid) { const it = findItem(sid); if (it) { it.mid = m.id; it.played = true; } }
   S.form = { kind: f.kind, v: Date.now() };
   save(); render();
   const who = a ? ' · ' + a + (b ? ' + ' + b : '') : '';
@@ -800,7 +807,7 @@ function calcUse() { const t = calcTotal(); addScore(t); calcCounts = {}; render
 
 /* ---------- rankings ---------- */
 function renderRankings() {
-  const pairs = S.matches.filter(m => isPair(m.kind) && m.score != null);
+  const pairs = S.matches.filter(m => avgKind(m.kind) && m.score != null);
   if (!S.teams.length) {
     const rows = ['tw', 'mix'].map(k => { const s = pairs.filter(m => m.kind === k).map(m => m.score); return { k, n: s.length, avg: avgOf(s), hi: s.length ? Math.max(...s) : 0 }; });
     $('rankTable').innerHTML = `<table><thead><tr><th>Format</th><th class="r">Matches scored</th><th class="r">Average</th><th class="r">High score</th></tr></thead><tbody>${rows.map(r => `<tr><td>${kindPill(r.k)}</td><td class="r">${r.n}</td><td class="r avg">${r.n ? r.avg.toFixed(1) : '—'}</td><td class="r">${r.n ? r.hi : '—'}</td></tr>`).join('')}</tbody></table><div class="muted" style="padding:10px 14px">Add teams (optional) to rank each team by its average.</div>`;
@@ -829,7 +836,7 @@ function deleteRun(id) {
   const label = runLabel(m);
   if (m.src === 'vex' && !confirm(`${label} came from VEX Events. Delete it here anyway? (It may come back on the next update.)`)) return;
   if (m.src !== 'vex' && !confirm(`Delete ${label}${m.score != null ? ' (' + m.score + ' points)' : ''}?`)) return;
-  const idx = S.matches.indexOf(m), it = m.sid && S.sched.find(x => x.id === m.sid), was = it && { mid: it.mid, played: it.played };
+  const idx = S.matches.indexOf(m), it = m.sid && findItem(m.sid), was = it && { mid: it.mid, played: it.played };
   if (it) { it.mid = null; it.played = false; }
   S.matches.splice(idx, 1);
   if (S.mode === 'tw' && S.sched.length && !matchRunning()) S.cur = null;
@@ -881,7 +888,30 @@ function rebuildSched() {
 }
 let schedNote = '', schedErr = false;
 function schedMsg(t, err) { schedNote = t; schedErr = !!err; const el = $('schedMsg'); if (el) { el.textContent = t; el.className = 'sched-msg' + (err ? ' err' : ''); } }
+function findItem(id) { return S.sched.find(x => x.id === id) || S.finals.find(x => x.id === id); }
+function buildFinals() {
+  const pairs = S.matches.filter(m => avgKind(m.kind) && m.score != null);
+  const ranked = S.teams.map(t => { const sc = pairs.filter(m => m.a === t || (m.b === t && !m.surB)).map(m => m.score); return { t, n: sc.length, avg: avgOf(sc), hi: sc.length ? Math.max(...sc) : 0 }; })
+    .filter(r => r.n).sort((x, y) => y.avg - x.avg || y.hi - x.hi);
+  let k = Math.min(S.finalsN || 6, ranked.length); k -= k % 2;
+  if (k < 2) return toast('Finals need at least 2 teams with scores');
+  if (S.finals.some(x => x.mid) && !confirm('Start the finals over? Finals scores already added stay in Results.')) return;
+  const al = []; for (let i = 0; i < k; i += 2) al.push([ranked[i].t, ranked[i + 1].t, i / 2 + 1]);
+  S.finals = al.reverse().map((p, i) => ({ id: 'f' + Date.now().toString(36) + i, num: i + 1, seed: p[2], a: p[0], b: p[1], mid: null, played: false })); // lowest seeds play first
+  save(); render(); toast(`Finals ready: ${al.length} alliances`);
+}
+function renderFinals() {
+  $('finalsN').value = S.finalsN || 6;
+  if (!S.finals.length) { $('finalsTable').innerHTML = '<div class="empty">When qualifying is done, build the finals: 1st + 2nd, 3rd + 4th… Each alliance plays one match; highest score wins.</div>'; return; }
+  const sc = x => { const m = x.mid && S.matches.find(y => y.id === x.mid); return m ? m.score : null; };
+  const order = S.finals.filter(x => sc(x) != null).sort((a, b) => sc(b) - sc(a));
+  const next = S.finals.find(x => !x.mid && !x.played);
+  $('finalsTable').innerHTML = `<table><thead><tr><th>Final</th><th>Seed</th><th>Alliance</th><th class="r">Score</th><th>Place</th></tr></thead><tbody>${S.finals.map(x => { const v = sc(x), pl = v != null ? order.indexOf(x) + 1 : 0;
+    return `<tr class="${x === next ? 'now' : ''}${S.myTeam && (x.a === S.myTeam || x.b === S.myTeam) ? ' mine' : ''}"><td><b>Final ${x.num}</b></td><td class="muted">#${x.seed}</td><td>${badge(x.a)} + ${badge(x.b)}</td><td class="r avg">${v ?? '—'}</td><td>${pl === 1 ? '<span class="pill ok">🏆 Champions</span>' : pl ? '#' + pl : x === next ? '<span class="pill ok">Up next</span>' : `<a style="cursor:pointer" onclick="scoreFinal('${x.id}')"><span class="pill no">Add score</span></a>`}</td></tr>`; }).join('')}</tbody></table>`;
+}
+function scoreFinal(id) { const it = S.finals.find(x => x.id === id); if (!it) return; S.form = { kind: 'fin', a: it.a, b: it.b, sid: it.id, from: 'Final ' + it.num, v: Date.now() }; renderScoring(); $('scoring').scrollIntoView({ block: 'center' }); setTimeout(() => $('addPts')?.focus(), 300); }
 function renderSchedule() {
+  renderFinals();
   $('perTeam').value = S.perTeam;
   $('nHigh').checked = S.notify.high; $('nFinal').checked = S.notify.final;
   $('nState').textContent = (S.notify.high || S.notify.final) ? (!('Notification' in window) ? 'This browser shows alerts on the page only.' : Notification.permission === 'denied' ? 'Notifications are blocked in your browser settings — alerts show on the page.' : Notification.permission === 'default' ? 'Allow notifications when your browser asks.' : '') : '';
@@ -1035,7 +1065,7 @@ if (curLang !== 'en') {
 const C_AVG = '#0071ce', C_SCORE = '#d97706';
 function trendData() {
   const t = $('trendSel').value;
-  return S.matches.filter(m => isPair(m.kind) && m.score != null && (!t || m.a === t || (m.b === t && !m.surB)))
+  return S.matches.filter(m => avgKind(m.kind) && m.score != null && (!t || m.a === t || (m.b === t && !m.surB)))
     .map((m, i, arr) => ({ m, x: i + 1, y: m.score, avg: arr.slice(0, i + 1).reduce((s, q) => s + q.score, 0) / (i + 1) }));
 }
 function niceScale(v) { const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500].find(st => v / st <= 5) || Math.ceil(v / 5); const n = Math.max(2, Math.ceil(v / step)); return { max: n * step, n }; }
@@ -1087,14 +1117,14 @@ function buildTxt() {
   lines.push('Results:');
   S.matches.forEach(m => lines.push(`  ${runLabel(m)} (${MODES[m.kind].name})${m.a ? ': ' + m.a + (m.b ? ' + ' + m.b : '') : ''} — ${m.score ?? 'not scored'}`));
   if (!S.matches.length) lines.push('  (none yet)');
-  const pairs = S.matches.filter(m => isPair(m.kind) && m.score != null).map(m => m.score);
+  const pairs = S.matches.filter(m => avgKind(m.kind) && m.score != null).map(m => m.score);
   lines.push('', `Average teamwork score: ${pairs.length ? avgOf(pairs).toFixed(1) : '—'}   High score: ${pairs.length ? Math.max(...pairs) : '—'}`);
   if (S.teams.length) {
     lines.push('', 'Team averages:');
-    S.teams.map(t => { const sc = S.matches.filter(m => isPair(m.kind) && m.score != null && (m.a === t || (m.b === t && !m.surB))).map(m => m.score); return [t, sc.length, avgOf(sc)]; })
+    S.teams.map(t => { const sc = S.matches.filter(m => avgKind(m.kind) && m.score != null && (m.a === t || (m.b === t && !m.surB))).map(m => m.score); return [t, sc.length, avgOf(sc)]; })
       .sort((a, b) => b[2] - a[2]).forEach(([t, n, a], i) => lines.push(`  ${i + 1}. ${t}  ${n ? a.toFixed(1) : '—'}  (${n} matches)`));
   }
-  const data = { iqtm: 1, teamNames: S.teamNames, teams: S.teams, matches: S.matches, sched: S.sched, perTeam: S.perTeam, event: S.event, calc: S.calc, calcSrc: S.calcSrc, skTeam: S.skTeam };
+  const data = { iqtm: 1, finals: S.finals, teamNames: S.teamNames, teams: S.teams, matches: S.matches, sched: S.sched, perTeam: S.perTeam, event: S.event, calc: S.calc, calcSrc: S.calcSrc, skTeam: S.skTeam };
   lines.push('', TXT_MARK, JSON.stringify(data));
   return lines.join('\n');
 }
@@ -1114,7 +1144,7 @@ function importTxt(f) {
       const d = JSON.parse((i >= 0 ? t.slice(i + TXT_MARK.length) : t).trim());
       if (!d || !Array.isArray(d.matches)) throw 0;
       if ((S.matches.length || S.teams.length) && !confirm(`Replace the current teams and scores with the ones in ${f.name}?`)) return;
-      Object.assign(S, { teamNames: d.teamNames || {}, teams: d.teams || [], matches: d.matches, sched: d.sched || [], perTeam: d.perTeam || S.perTeam, event: d.event || null, skTeam: d.skTeam || '', cur: null, scoring: null });
+      Object.assign(S, { finals: d.finals || [], teamNames: d.teamNames || {}, teams: d.teams || [], matches: d.matches, sched: d.sched || [], perTeam: d.perTeam || S.perTeam, event: d.event || null, skTeam: d.skTeam || '', cur: null, scoring: null });
       if (d.calc) { S.calc = d.calc; S.calcSrc = d.calcSrc || S.calcSrc; }
       S.live = { kind: 'match', state: 'idle', startAt: 0, dur: MATCH, mode: S.mode };
       localStorage.setItem('iqtm.savedSig', dataSig());
@@ -1184,8 +1214,8 @@ function blurSplit(h) { h.innerHTML = h.textContent.split(' ').map((w, i) => `<s
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-team]'); if (b && !e.target.closest('#bigRank')) openTeam(b.dataset.team); });
 function openTeam(t) {
   const runs = S.matches.filter(m => m.score != null && (m.a === t || m.b === t));
-  const tw = runs.filter(m => isPair(m.kind) && (m.a === t || !m.surB)).map(m => m.score);
-  const rk = S.teams.map(x => { const sc = S.matches.filter(m => isPair(m.kind) && m.score != null && (m.a === x || (m.b === x && !m.surB))).map(m => m.score); return [x, sc.length ? avgOf(sc) : -1]; }).sort((a, b) => b[1] - a[1]).findIndex(r => r[0] === t) + 1;
+  const tw = runs.filter(m => avgKind(m.kind) && (m.a === t || !m.surB)).map(m => m.score);
+  const rk = S.teams.map(x => { const sc = S.matches.filter(m => avgKind(m.kind) && m.score != null && (m.a === x || (m.b === x && !m.surB))).map(m => m.score); return [x, sc.length ? avgOf(sc) : -1]; }).sort((a, b) => b[1] - a[1]).findIndex(r => r[0] === t) + 1;
   const up = S.sched.filter(x => !x.mid && !x.played && (x.a === t || x.b === t)).slice(0, 4);
   $('teamCardBody').innerHTML = `<div class="top"><div><h3 translate="no">${esc(t)}</h3><div class="nm">${esc(S.teamNames?.[t] || '')}</div></div><button class="close" onclick="closeTeam()" aria-label="Close">×</button></div>
     <div class="nums"><div><b>${tw.length ? avgOf(tw).toFixed(1) : '—'}</b><span>Average</span></div><div><b>${tw.length ? Math.max(...tw) : '—'}</b><span>Best</span></div><div><b>${tw.length ? '#' + rk : '—'}</b><span>Rank</span></div></div>

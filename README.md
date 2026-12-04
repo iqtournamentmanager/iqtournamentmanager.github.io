@@ -10,6 +10,7 @@ Match timer, scoring, points calculator, averages and skills rankings for VEX IQ
 - Paste a VEX Events link: the tournament name, teams, schedule and scores load in and keep updating every minute, with notifications
 - Add a score any time (the timer is optional) — every score is its own entry and can be deleted
 - Match Schedule built automatically from your teams, and the timer follows it
+- Finals: alliances built from the rankings (1st + 2nd, 3rd + 4th…), lowest seed first, champions marked; finals don't change averages
 - Average score line graph, rankings by average, Robot Skills rankings, match results; teams optional
 - Optional notifications for new high scores and final scores
 - Scores download as a .txt when you leave the page, and import back in
