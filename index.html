@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IQTM | Demo Tournament</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#0071ce;--blue-d:#005aa6;--navy:#0d2240;--tab:#2f6fbe;--ink:#1b2332;--muted:#667085;--line:#dfe4ec;--bg:#f3f5f8;--gray:#8a8a8d}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Open Sans","Segoe UI",Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+a{color:var(--blue);text-decoration:none}
+button,input,textarea,select{font:inherit}
+
+/* ---------- site chrome ---------- */
+.util{background:var(--navy);color:#b9c6da;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.util .in{max-width:1240px;margin:0 auto;padding:7px 24px;display:flex;justify-content:space-between;gap:12px}
+.util b{color:#fff;font-weight:700}
+.nav{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;box-shadow:0 2px 6px rgba(13,34,64,.06)}
+.nav .in{max-width:1240px;margin:0 auto;padding:0 24px;display:flex;align-items:center;gap:30px;height:78px}
+.nav img{height:62px;width:62px}
+.nav .brand{display:flex;align-items:center;gap:12px;color:var(--ink)}
+.nav .brand div{line-height:1.1}
+.nav .brand b{font-size:18px;font-weight:800;color:var(--navy);display:block}
+.nav .brand span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gray);font-weight:700}
+.nav nav{display:flex;gap:4px;flex:1}
+.nav nav a{color:var(--navy);font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.04em;padding:28px 14px 25px;border-bottom:3px solid transparent}
+.nav nav a:hover{color:var(--blue);border-bottom-color:var(--blue)}
+@media(max-width:980px){.nav nav{display:none}}
+
+.banner{background:linear-gradient(100deg,var(--navy) 0%,#0b3a6e 60%,var(--blue) 100%);color:#fff;position:relative;overflow:hidden}
+.banner:before{content:"";position:absolute;right:-30px;top:50%;transform:translateY(-50%);width:760px;height:330px;background:url(vex-logo.png) center/contain no-repeat;filter:brightness(0) invert(1);opacity:.16;pointer-events:none}
+.banner .in{max-width:1240px;margin:0 auto;padding:22px 24px 26px;position:relative}
+.crumbs{font-size:12px;color:#a9bcd6;letter-spacing:.04em}
+.crumbs a{color:#d6e4f5}
+.banner h1{margin:8px 0 4px;font-size:34px;font-weight:800;letter-spacing:-.01em}
+.banner .meta{display:flex;gap:18px;flex-wrap:wrap;color:#cfdced;font-size:14px}
+.banner .meta span:before{content:"";display:inline-block;width:6px;height:6px;background:#6fb6ff;margin-right:8px;vertical-align:2px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(120px,170px));gap:10px;margin-top:18px}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:rgba(255,255,255,.08);border-left:3px solid #6fb6ff;padding:9px 14px}
+.stat b{display:block;font-size:24px;font-weight:800}
+.stat span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#b9cbe2}
+
+main .in{max-width:1240px;margin:0 auto;padding:26px 24px 50px}
+.grid{display:grid;grid-template-columns:1.75fr 1fr;gap:22px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+section.block{margin-top:30px;scroll-margin-top:90px}
+h2.sec{margin:0 0 12px;font-size:20px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.03em;display:flex;align-items:center;gap:10px}
+h2.sec:before{content:"";width:5px;height:22px;background:var(--blue)}
+.card{background:#fff;border:1px solid var(--line);box-shadow:0 1px 2px rgba(13,34,64,.04)}
+.card .hd{display:flex;justify-content:space-between;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line);background:#f8fafc}
+.card .hd h3{margin:0;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--navy)}
+.card .hd small{color:var(--muted);font-size:12px;font-weight:600}
+.card .bd{padding:16px}
+.side{display:grid;gap:22px}
+.grid > .card,.side > .card{width:100%;min-width:0}
+
+/* ---------- timer: matches the official audience display ---------- */
+.timer{aspect-ratio:16/9;container-type:size;background:radial-gradient(ellipse 95% 80% at 50% 0%,#3d3d3d 0%,#202020 48%,#0c0c0c 100%);color:#fff;position:relative;overflow:hidden;font-family:"Open Sans",Arial,sans-serif}
+.timer .wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.timer .wm img{width:96cqw;max-height:92cqh;object-fit:contain;opacity:.2;filter:brightness(0) invert(1)}
+.timer .wm span{font-size:34cqh;font-weight:800;font-style:italic;letter-spacing:-.05em;color:rgba(255,255,255,.045);transform:skewX(-6deg)}
+.timer .ev{position:absolute;top:2.6cqh;left:0;right:0;text-align:center;font-size:4.6cqh;font-weight:600;color:#f2f2f2}
+.timer .clock{position:absolute;left:0;right:0;top:50cqh;transform:translateY(-62%);text-align:center;font-size:min(46cqh,25.9cqw);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.timer .clock.count{font-size:min(55cqh,31cqw);color:#f4c320;-webkit-text-stroke:.9cqh #fff4c2;paint-order:stroke fill;font-weight:800}
+.timer .icon{position:absolute;left:0;right:0;top:73cqh;height:12cqh;display:flex;justify-content:center;align-items:center}
+.timer .icon svg{height:11cqh;fill:#fff}
+.timer .tab{position:absolute;bottom:0;left:50%;transform:translateX(-50%);background:var(--tab);color:#fff;font-weight:700;text-transform:uppercase;letter-spacing:.02em;font-size:min(6cqh,3.4cqw);line-height:1;padding:1.6cqh 0 1.1cqh;width:max(35cqw,min(62cqh,90cqw));text-align:center;clip-path:polygon(2.2cqh 0,calc(100% - 2.2cqh) 0,100% 100%,0 100%);white-space:nowrap}
+.timer .tab:empty{display:block;color:transparent}
+.timer .tab:empty:after{content:"."}
+body.big{overflow:hidden}
+body.big .timer{position:fixed;inset:0;z-index:1000;aspect-ratio:auto;width:100vw;height:100vh}
+.exitfs{position:absolute;top:2cqh;right:1.5cqw;z-index:2;background:rgba(255,255,255,.1);color:#ddd;border:1px solid rgba(255,255,255,.25);padding:6px 12px;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;display:none;opacity:0;transition:opacity .3s}
+body.big .exitfs{display:block}
+body.big .timer:hover .exitfs{opacity:1}
+body.big .timer{cursor:none}
+body.big .timer:hover{cursor:default}
+.onfield{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.onfield .lbl{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-right:8px}
+.tm{display:inline-block;background:var(--blue);color:#fff;padding:2px 9px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.ctrls{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid #c5cdd9;background:#fff;color:var(--navy);padding:9px 18px;font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:.04em;font-size:13px}
+.btn:hover{background:#f2f6fb}
+.btn.blue{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.blue:hover{background:var(--blue-d)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.sm{padding:5px 12px;font-size:12px}
+.soundnote{font-size:12px;color:var(--muted);padding:0 16px 12px}
+.modes{display:flex;border-bottom:1px solid var(--line);background:#fff;overflow-x:auto}
+.modes button{flex:1;border:0;background:none;padding:11px 10px 9px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.modes button:hover{color:var(--navy)}
+.modes button.on{color:var(--blue-d);border-bottom-color:var(--blue)}
+.modes button:disabled{cursor:default;opacity:.5}
+.onfield select{padding:6px 8px;border:1px solid #c5cdd9;font-weight:700;color:var(--navy)}
+.kind{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:2px 7px;background:#eef2f7;color:var(--navy);white-space:nowrap}
+.kind.drv{background:#e3f1fd;color:var(--blue-d)}
+.kind.auto{background:#fff3dc;color:#9a6200}
+.kind.mix{background:#ecebff;color:#4b3fb5}
+/* points calculator */
+.calc-row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.calc-row:last-of-type{border-bottom:0}
+.calc-row .nm{font-weight:600;font-size:14px}
+.calc-row .nm small{display:block;color:var(--muted);font-weight:600;font-size:12px}
+.calc-row .st{display:flex}
+.calc-row .st button{width:32px;height:32px;border:1px solid #c5cdd9;background:#f6f8fb;font-weight:800;cursor:pointer;color:var(--navy)}
+.calc-row .st input{width:46px;height:32px;text-align:center;border:1px solid #c5cdd9;border-left:0;border-right:0;font-weight:700}
+.calc-row .sub{width:44px;text-align:right;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
+.calc-total{display:flex;justify-content:space-between;align-items:center;background:var(--navy);color:#fff;padding:10px 14px;margin:12px -16px -16px}
+.calc-total b{font-size:30px;font-weight:800}
+.calc-edit{display:grid;grid-template-columns:1fr 70px 32px;gap:6px;margin-bottom:6px}
+.calc-edit input{padding:6px;border:1px solid #c5cdd9}
+.calc-src{font-size:12px;color:var(--muted);background:#f4f8fc;border-left:3px solid var(--blue);padding:7px 10px;margin:-4px 0 8px}
+.calc-src b{color:var(--navy)}
+.calc-msg{font-size:13px;color:var(--blue-d);font-weight:600;margin-top:10px}
+.calc-steps{margin:0 0 10px;padding-left:18px;font-size:13px;color:var(--ink)}
+.calc-steps li{margin:3px 0}
+/* ---- React Bits ports (vanilla): BlurText, FadeContent, Squares, CountUp ---- */
+.blur-word{display:inline-block;filter:blur(10px);opacity:0;transform:translateY(-14px);animation:blurIn .7s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes blurIn{60%{filter:blur(3px);opacity:.6}to{filter:blur(0);opacity:1;transform:none}}
+.fade-content{opacity:0;transform:translateY(22px);filter:blur(4px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1),filter .8s ease}
+.fade-content.in{opacity:1;transform:none;filter:none}
+.banner canvas.squares{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.55}
+@media (prefers-reduced-motion:reduce){.blur-word{animation:none;filter:none;opacity:1;transform:none}.fade-content{opacity:1;transform:none;filter:none;transition:none}.banner canvas.squares{display:none}}
+
+/* ---------- scoring ---------- */
+select.inp,input.inp{width:100%;padding:9px;border:1px solid #c5cdd9;background:#fff}
+.who{margin:12px 0;text-align:center}
+.stepper{display:flex;gap:8px}
+.stepper button{width:54px;font-size:26px;font-weight:800;border:1px solid #c5cdd9;background:#f6f8fb;cursor:pointer;color:var(--navy)}
+.scorein{font-size:40px!important;font-weight:800;text-align:center;height:66px;color:var(--navy)}
+.muted{color:var(--muted);font-size:13px}
+.info dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}
+.info dt{color:var(--muted);font-weight:600}
+.info dd{margin:0;font-weight:700}
+
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:10px 14px;border-bottom:1px solid var(--line);background:#f8fafc;white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid var(--line)}
+tbody tr:nth-child(even){background:#fbfcfd}
+tr:last-child td{border-bottom:0}
+.r{text-align:right;font-variant-numeric:tabular-nums}
+.rk{font-weight:800;color:var(--navy);width:50px}
+.avg{font-weight:800;color:var(--blue-d);font-size:16px}
+.pill{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:2px 8px}
+.pill.ok{background:#e3f1fd;color:var(--blue-d)}
+.pill.no{background:#f1f3f6;color:var(--muted)}
+.empty{padding:26px;text-align:center;color:var(--muted)}
+textarea{width:100%;border:1px solid #c5cdd9;padding:9px;resize:vertical}
+
+footer{background:var(--navy);color:#9fb0c8;font-size:13px;margin-top:20px}
+footer .in{max-width:1240px;margin:0 auto;padding:30px 24px;display:grid;grid-template-columns:2fr 1fr 1fr;gap:24px}
+footer h4{color:#fff;margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+footer a{color:#cfe0f5;display:block;margin:4px 0}
+footer .legal{text-align:center;padding:18px;font-size:13px;color:#9fb0c8}
+@media(max-width:700px){footer .in{grid-template-columns:1fr}}
+#ytbox{position:fixed;left:-500px;top:0;width:200px;height:120px;opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="util"><div class="in"><span><b>VEX IQ</b> Robotics Competition · Teamwork Challenge</span><span id="today"></span></div></div>
+<div class="nav"><div class="in">
+  <a class="brand" href="#top"><img src="logo.png" alt="IQTM logo"><div><b>IQTM</b><span>Tournament Manager</span></div></a>
+  <nav><a href="#timer">Match Timer</a><a href="#scoring">Scoring</a><a href="#calc">Points Calc</a><a href="#rankings">Rankings</a><a href="#skills">Skills</a><a href="#results">Results</a><a href="#teams">Teams</a></nav>
+  <button class="btn blue" onclick="fullTimer()">Full screen timer</button>
+</div></div>
+
+<div class="banner" id="top"><canvas class="squares" id="squares"></canvas><div class="in">
+  <div class="crumbs"><a href="#top">Events</a> › <a href="#top">VEX IQ</a> › <span class="evname"></span></div>
+  <h1 class="evname"></h1>
+  <div class="meta"><span id="evdate"></span><span>VEX IQ Robotics Competition</span><span>Teamwork Challenge</span></div>
+  <div class="stats">
+    <div class="stat"><b id="stTeams">0</b><span>Teams</span></div>
+    <div class="stat"><b id="stPlayed">0</b><span>Matches played</span></div>
+    <div class="stat"><b id="stAvg">0.0</b><span>Average score</span></div>
+    <div class="stat"><b id="stHigh">0</b><span>High score</span></div>
+  </div>
+</div></div>
+
+<main><div class="in">
+  <div class="grid" id="timer">
+    <div class="card">
+      <div class="hd"><h3 id="timerTitle">Match Timer</h3><small>Field 1</small></div>
+      <div class="modes" id="modes">
+        <button data-m="tw" onclick="setMode('tw')">Teamwork</button>
+        <button data-m="drv" onclick="setMode('drv')">Driver Skills</button>
+        <button data-m="auto" onclick="setMode('auto')">Autonomous Skills</button>
+        <button data-m="mix" onclick="setMode('mix')">Auto + Driver</button>
+      </div>
+      <div class="timer" id="timerBox">
+        <div class="wm"><img src="vex-logo.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'VEX IQ'}))"></div>
+        <div class="ev evname"></div>
+        <div class="clock" id="clock">1:00</div>
+        <div class="icon" id="icon"></div>
+        <div class="tab" id="tab"></div>
+        <button class="exitfs" onclick="exitFull()">Exit full screen (Esc)</button>
+      </div>
+      <div class="onfield">
+        <div id="teams"></div>
+        <div class="ctrls">
+          <button class="btn blue" id="startBtn" onclick="startMatch()">Start</button>
+          <button class="btn" id="repeatBtn" onclick="repeatMatch()">Repeat</button>
+          <button class="btn" id="skipBtn" onclick="skipSetup()">Skip setup</button>
+        </div>
+      </div>
+      <div class="soundnote" id="soundNote"></div>
+    </div>
+    <div class="side">
+      <div class="card" id="scoring"><div class="hd"><h3>Scoring</h3><small>Enter after each run</small></div><div class="bd" id="scoringBd"></div></div>
+      <div class="card" id="calc"><div class="hd"><h3>Points Calculator</h3><button class="btn sm" id="calcEditBtn" onclick="calcEditing=!calcEditing;renderCalc()">Edit</button></div><div class="bd" id="calcBd"></div></div>
+      <div class="card info"><div class="hd"><h3>Event Information</h3></div><div class="bd"><dl>
+        <dt>Event</dt><dd class="evname"></dd>
+        <dt>Program</dt><dd>VEX IQ Robotics Competition</dd>
+        <dt>Teamwork</dt><dd>2 teams, 1:00 · ranked by average</dd>
+        <dt>Driver Skills</dt><dd>1 team, 1:00 driver control</dd>
+        <dt>Auto Skills</dt><dd>1 team, 1:00 autonomous</dd>
+        <dt>Auto + Driver</dt><dd>2 teams, 0:30 auto then 0:30 driver</dd>
+        <dt>Skills ranking</dt><dd>Best driver + best autonomous</dd>
+      </dl></div></div>
+    </div>
+  </div>
+
+  <section class="block" id="rankings">
+    <h2 class="sec">Rankings</h2>
+    <div class="card"><div id="rankTable"></div></div>
+  </section>
+
+  <section class="block" id="skills">
+    <h2 class="sec">Robot Skills</h2>
+    <div class="card"><div id="skillsTable"></div></div>
+  </section>
+
+  <section class="block" id="results">
+    <h2 class="sec">Match Results</h2>
+    <div class="card"><div id="resultsTable"></div></div>
+  </section>
+
+  <section class="block" id="teams">
+    <h2 class="sec">Teams</h2>
+    <div class="card"><div class="bd">
+      <p class="muted" style="margin-top:0"><b>Optional.</b> Enter team numbers (one per line) to get per-team averages and skills rankings. Teamwork matches pair automatically — teams with the fewest matches play next, with new partners whenever possible. Without teams, the timer and scoring still work and averages are shown overall.</p>
+      <textarea id="teamsIn" rows="5" placeholder="1234A&#10;5678B&#10;9012C"></textarea>
+      <div class="ctrls" style="margin-top:10px"><button class="btn blue sm" onclick="saveTeams()">Save teams</button><button class="btn sm" onclick="resetAll()">Reset tournament</button></div>
+    </div></div>
+  </section>
+</div></main>
+
+<footer>
+  <div class="legal">IQTM is not affiliated with VEX Robotics or the REC Foundation.</div>
+</footer>
+<div id="ytbox"><div id="ytplayer"></div></div>
+
+<script>
+const KEY = 'iqtm.v2', MATCH = 60, SETUP = 30, LEAD = 3;
+const YT_ID = 'D9VdmY24T-A', YT_START = 3.55; // the video's 60 s match begins 3.55 s in, after its 3-2-1
+const MODES = {
+  tw:   { name: 'Teamwork',          title: 'Teamwork Match Timer', run: 'Match',      pair: true },
+  drv:  { name: 'Driver Skills',     title: 'Driver Skills Timer',  run: 'Driver Run', pair: false },
+  auto: { name: 'Autonomous Skills', title: 'Autonomous Skills Timer', run: 'Auto Run', pair: false },
+  mix:  { name: 'Auto + Driver',     title: 'Auto + Driver Timer',  run: 'Auto+Driver', pair: true },
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+// VEX IQ Robotics Competition "Level Up" (2026–27), Game Manual v2.2, Scoring table + SC3–SC5.
+// Same scoring for Teamwork and Robot Skills (RSC2).
+const MANUAL_URL = 'https://manuals.vex.com/iq/level-up/v2.2/game/#scoring';
+const DEFAULT_SRC = { game: 'VEX IQ Level Up', version: 'v2.2', url: MANUAL_URL, builtin: true };
+const DEFAULT_CALC = [
+  { n: 'Floor Goal', p: 1, d: 'Yellow or matching-color Bean Bag fully inside' },
+  { n: 'L1 Goal', p: 3, d: 'Yellow or matching-color Bean Bag' },
+  { n: 'L2 Goal', p: 6, d: 'Yellow or matching-color Bean Bag' },
+  { n: 'L3 Goal', p: 12, d: 'Yellow or matching-color Bean Bag' },
+  { n: 'L4 Goal', p: 16, d: 'Yellow Bean Bags only' },
+];
+
+function fresh() { return { teams: [], matches: [], cur: null, skTeam: '', mode: 'tw', scoring: null, calc: DEFAULT_CALC.map(x => ({ ...x })), calcSrc: { ...DEFAULT_SRC }, live: { kind: 'match', state: 'idle', startAt: 0, dur: MATCH, mode: 'tw' } }; }
+let S; try { S = { ...fresh(), ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; } catch (e) { S = fresh(); }
+S.matches.forEach(m => { if (!m.kind) m.kind = 'tw'; });
+if (!S.calcSrc) { S.calc = DEFAULT_CALC.map(x => ({ ...x })); S.calcSrc = { ...DEFAULT_SRC }; } // replace old placeholder items
+if (!S.live.mode) S.live.mode = S.mode;
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+const isPair = k => MODES[k].pair;
+
+const EVENT = 'Demo Tournament ' + new Date().getFullYear();
+document.querySelectorAll('.evname').forEach(e => e.textContent = EVENT);
+document.title = 'IQTM | ' + EVENT;
+const dateStr = new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+$('today').textContent = dateStr; $('evdate').textContent = dateStr;
+
+/* ---------- auto pairing (teamwork-style modes only; teams are optional) ---------- */
+function pickNext() {
+  if (S.teams.length < 2) return null;
+  const count = {}, met = {};
+  S.teams.forEach(t => { count[t] = 0; met[t] = {}; });
+  S.matches.filter(m => isPair(m.kind)).forEach(m => [m.a, m.b].forEach((t, i) => { if (t in count) { count[t]++; met[t][i ? m.a : m.b] = 1; } }));
+  const byCount = S.teams.slice().sort(() => Math.random() - .5).sort((x, y) => count[x] - count[y]);
+  const a = byCount[0];
+  const b = byCount.slice(1).sort((x, y) => (met[a][x] || 0) - (met[a][y] || 0) || count[x] - count[y])[0];
+  return { a, b };
+}
+
+/* ---------- timer ---------- */
+const matchRunning = () => S.live.kind === 'match' && S.live.state === 'running';
+function times(now = Date.now()) {
+  const L = S.live;
+  if (L.state !== 'running') return { rem: L.dur, pre: 0 };
+  if (now < L.startAt) return { rem: L.dur, pre: (L.startAt - now) / 1000 };
+  return { rem: Math.max(0, L.dur - (now - L.startAt) / 1000), pre: 0 };
+}
+function setMode(m) {
+  if (matchRunning()) return;
+  S.mode = m;
+  if (S.live.kind === 'match') S.live.mode = m;
+  save(); render(); tick();
+}
+function startMatch() {
+  if (isPair(S.mode) && !S.cur) S.cur = pickNext();
+  S.live = { kind: 'match', state: 'running', startAt: Date.now() + LEAD * 1000, dur: MATCH, mode: S.mode };
+  save(); unlockAudio(); tick(); render();
+}
+function finishMatch() {
+  const L = S.live, k = L.mode;
+  const m = isPair(k)
+    ? { id: Date.now().toString(36), kind: k, a: S.cur?.a || null, b: S.cur?.b || null, score: null }
+    : { id: Date.now().toString(36), kind: k, a: S.skTeam || null, b: null, score: null };
+  S.matches.push(m);
+  S.scoring = m.id;
+  if (isPair(k)) S.cur = pickNext();
+  S.live = { kind: 'setup', state: 'running', startAt: L.startAt + L.dur * 1000, dur: SETUP, mode: k };
+  save(); render();
+}
+function skipSetup() { if (S.live.kind === 'setup') { S.live = { kind: 'match', state: 'idle', startAt: 0, dur: MATCH, mode: S.mode }; save(); render(); } }
+function repeatMatch() {
+  if (matchRunning()) { startMatch(); return; }
+  const last = S.matches[S.matches.length - 1];
+  if (!last) { startMatch(); return; }
+  if (last.score != null && !confirm('Replay the last run? Its score will be cleared.')) return;
+  S.matches.pop();
+  S.mode = last.kind;
+  if (isPair(last.kind)) S.cur = last.a ? { a: last.a, b: last.b } : S.cur; else S.skTeam = last.a || '';
+  if (S.scoring === last.id) S.scoring = null;
+  startMatch();
+}
+// Full screen: the timer always fills the window; the browser's real full screen is added when allowed.
+function fullTimer() {
+  document.body.classList.add('big');
+  const d = document.documentElement, req = d.requestFullscreen || d.webkitRequestFullscreen;
+  try { const p = req && req.call(d); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+}
+function exitFull() {
+  document.body.classList.remove('big');
+  const ex = document.exitFullscreen || document.webkitExitFullscreen;
+  if ((document.fullscreenElement || document.webkitFullscreenElement) && ex) { try { const p = ex.call(document); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+}
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (!(document.fullscreenElement || document.webkitFullscreenElement)) document.body.classList.remove('big'); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('big')) exitFull(); });
+
+/* ---------- official sound: hidden YouTube timer video kept in sync with our clock ---------- */
+let yt = null, ytReady = false, ytFailed = location.protocol === 'file:', ytHold = 0, ytMuted = false;
+if (!ytFailed) {
+  window.onYouTubeIframeAPIReady = () => {
+    yt = new YT.Player('ytplayer', {
+      videoId: YT_ID, width: 200, height: 120,
+      playerVars: { controls: 0, disablekb: 1, playsinline: 1, rel: 0, fs: 0, origin: location.origin },
+      events: { onReady: () => { ytReady = true; yt.setVolume(100); soundNote(); }, onError: () => { ytFailed = true; soundNote(); } },
+    });
+  };
+  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { ytFailed = true; soundNote(); }; document.head.appendChild(s);
+}
+const useYT = () => ytReady && !ytFailed;
+function ytSync(rem, pre) {
+  if (!useYT()) return;
+  const L = S.live, st = yt.getPlayerState(), playing = st === 1 || st === 3;
+  // the video has driver-switch beeps at 0:35/0:25 — silence them outside Teamwork
+  const hush = L.kind === 'match' && L.mode !== 'tw' && pre <= 0 && rem <= 36 && rem > 24;
+  if (hush !== ytMuted) { ytMuted = hush; hush ? yt.mute() : yt.unMute(); }
+  if (L.kind === 'match' && L.state === 'running' && rem > 0) {
+    const vt = pre > 0 ? YT_START - pre : YT_START + (L.dur - rem);
+    if (Date.now() < ytHold) return;
+    if (!playing) { yt.seekTo(Math.max(0, vt), true); yt.playVideo(); ytHold = Date.now() + 1500; }
+    else if (Math.abs(yt.getCurrentTime() - vt) > .35) { yt.seekTo(Math.max(0, vt), true); ytHold = Date.now() + 1500; }
+  } else if (L.kind === 'match' && L.state === 'idle' && playing) yt.pauseVideo();
+}
+let actx, unlocked = false;
+function unlockAudio() { if (unlocked) return; unlocked = true; try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+function beep(f, d, type = 'square', v = .25, w = 0, force = false) {
+  if (!actx || (useYT() && !force)) return;
+  const t = actx.currentTime + w, o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d + .02);
+}
+function soundNote() {
+  $('soundNote').textContent = useYT() ? '' : ytFailed
+    ? (location.protocol === 'file:' ? 'Official sounds need the page opened with IQTM.command (YouTube won’t play from a file). Using simple beeps.' : 'Official sound video unavailable — using simple beeps.')
+    : 'Loading official sounds…';
+}
+
+/* ---------- tick ---------- */
+const ICONS = {
+  pad: '<svg viewBox="0 0 64 40"><path d="M18 2h28c9 0 14 6 16 16l2 12c1 7-6 11-11 6l-7-7H18l-7 7c-5 5-12 1-11-6l2-12C4 8 9 2 18 2zm-1 9v5h-5v5h5v5h5v-5h5v-5h-5v-5zm28 1a3 3 0 100 6 3 3 0 000-6zm-6 6a3 3 0 100 6 3 3 0 000-6z" fill-rule="evenodd"/></svg>',
+  sw: '<svg viewBox="0 0 120 44"><circle cx="13" cy="9" r="7"/><path d="M1 44c0-14 5-20 12-20s12 6 12 20z"/><circle cx="107" cy="9" r="7"/><path d="M95 44c0-14 5-20 12-20s12 6 12 20z"/><path d="M48 4h24c5 0 8 3 9 9l1 7c1 4-3 6-6 3l-4-4H48l-4 4c-3 3-7 1-6-3l1-7c1-6 4-9 9-9zm-1 5v3h-3v3h3v3h3v-3h3v-3h-3V9zm23 1a2 2 0 100 4 2 2 0 000-4z" fill-rule="evenodd"/><path d="M34 34h44l-5-5 3-3 10 10-10 10-3-3 5-5H34z"/></svg>',
+  bot: '<svg viewBox="0 0 48 44"><rect x="22" y="0" width="4" height="7"/><circle cx="24" cy="3" r="3"/><path d="M8 8h32a6 6 0 016 6v16a6 6 0 01-6 6H8a6 6 0 01-6-6V14a6 6 0 016-6zm8 8a4 4 0 100 8 4 4 0 000-8zm16 0a4 4 0 100 8 4 4 0 000-8zM15 28v3h18v-3z" fill-rule="evenodd"/><rect x="10" y="38" width="8" height="6"/><rect x="30" y="38" width="8" height="6"/></svg>',
+};
+function phase(L, rem, pre) {
+  if (L.kind === 'setup') return ['Field Reset', ''];
+  if (L.state !== 'running') return ['', ''];
+  if (pre > 0) return [isPair(L.mode) ? 'Match Starting' : 'Skills Starting', ''];
+  switch (L.mode) {
+    case 'drv': return ['Driver Skills', 'pad'];
+    case 'auto': return ['Autonomous', 'bot'];
+    case 'mix': return rem > 30 ? ['Autonomous', 'bot'] : ['Driver Control', 'pad'];
+    default: return rem <= 35 && rem > 25 ? ['Driver Switch', 'sw'] : ['Driver Control', 'pad'];
+  }
+}
+let last = null;
+function tick() {
+  const L = S.live, { rem, pre } = times();
+  ytSync(rem, pre);
+  if (last && L.state === 'running' && L.kind === 'match') {
+    if (last.pre > 0) { if (Math.ceil(pre) < Math.ceil(last.pre) && pre > 0) beep(660, .12, 'sine', .3); if (pre <= 0) { beep(523, .5, 'sawtooth', .22); beep(784, .5, 'sawtooth', .18); } }
+    else {
+      if (L.mode === 'tw' && [35, 25].some(t => last.rem > t && rem <= t)) { beep(988, .12); beep(988, .12, 'square', .2, .18); }
+      // Auto + Driver: signal the switch from autonomous to driver at 0:30 (always, even with the video)
+      if (L.mode === 'mix' && last.rem > 30 && rem <= 30) { beep(880, .25, 'square', .3, 0, true); beep(1175, .4, 'square', .3, .28, true); }
+    }
+  }
+  if (L.state === 'running' && rem <= 0 && pre <= 0) {
+    if (L.kind === 'match') { beep(150, 1.1, 'sawtooth', .35); finishMatch(); }
+    else { S.live = { kind: 'match', state: 'idle', startAt: 0, dur: MATCH, mode: S.mode }; save(); render(); }
+    last = null; return;
+  }
+  last = { rem, pre };
+  const c = $('clock'), txt = pre > 0 ? String(Math.ceil(pre)) : fmt(rem);
+  if (c.textContent !== txt) c.textContent = txt;
+  c.classList.toggle('count', pre > 0);
+  const [tab, icon] = phase(L, rem, pre);
+  if ($('tab').textContent !== tab) $('tab').textContent = tab;
+  const ic = $('icon'); if (ic.dataset.i !== icon) { ic.dataset.i = icon; ic.innerHTML = ICONS[icon] || ''; }
+}
+setInterval(tick, 100);
+
+/* ---------- labels ---------- */
+function runLabel(m) { const same = S.matches.filter(x => x.kind === m.kind); return MODES[m.kind].run + ' ' + (same.indexOf(m) + 1); }
+const badge = t => t ? `<span class="tm">${esc(t)}</span>` : '';
+function whoHTML(m) {
+  if (isPair(m.kind)) return m.a ? `${badge(m.a)} + ${badge(m.b)}` : '<span class="muted">No teams</span>';
+  return m.a ? badge(m.a) : '<span class="muted">No team</span>';
+}
+const kindPill = k => `<span class="kind ${k}">${MODES[k].name}</span>`;
+const avgOf = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+
+/* ---------- page ---------- */
+function render() {
+  const L = S.live, setup = L.kind === 'setup', running = matchRunning(), pair = isPair(S.mode);
+  if (pair && !S.cur && !running) S.cur = pickNext();
+  $('timerTitle').textContent = MODES[running ? L.mode : S.mode].title;
+  document.querySelectorAll('#modes button').forEach(b => { b.classList.toggle('on', b.dataset.m === (running ? L.mode : S.mode)); b.disabled = running; });
+  if (pair) {
+    $('teams').innerHTML = S.cur
+      ? `<span class="lbl">${setup ? 'Up next' : 'On field'}</span>${badge(S.cur.a)} + ${badge(S.cur.b)}`
+      : `<span class="muted">${S.teams.length ? 'Add one more team to auto-pair' : 'No teams entered (optional)'}</span>`;
+  } else {
+    $('teams').innerHTML = `<span class="lbl">Team</span><select onchange="S.skTeam=this.value;save()" ${running ? 'disabled' : ''}><option value="">— None —</option>${S.teams.map(t => `<option ${t === S.skTeam ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  }
+  $('startBtn').disabled = running || setup;
+  $('repeatBtn').disabled = !running && !S.matches.length;
+  $('skipBtn').style.display = setup ? '' : 'none';
+  if (document.activeElement !== $('teamsIn')) $('teamsIn').value = S.teams.join('\n');
+  const sc = S.matches.filter(m => isPair(m.kind) && m.score != null).map(m => m.score);
+  countTo($('stTeams'), S.teams.length);
+  countTo($('stPlayed'), S.matches.length);
+  countTo($('stAvg'), avgOf(sc), null, 1);
+  countTo($('stHigh'), sc.length ? Math.max(...sc) : 0);
+  renderScoring(); renderCalc(); renderRankings(); renderSkills(); renderResults(); soundNote();
+}
+function renderScoring() {
+  const played = S.matches.slice().reverse();
+  if (!played.length) { $('scoringBd').innerHTML = '<div class="muted">Scores are entered here after each match or skills run.</div>'; return; }
+  const m = S.matches.find(x => x.id === S.scoring) || played[0];
+  S.scoring = m.id;
+  const prev = $('scoreIn')?.dataset.id === m.id ? $('scoreIn').value : null;
+  $('scoringBd').innerHTML = `
+    <select class="inp" onchange="S.scoring=this.value;save();renderScoring()">${played.map(x => `<option value="${x.id}" ${x.id === m.id ? 'selected' : ''}>${runLabel(x)}${x.a ? ': ' + esc(x.a) + (x.b ? ' + ' + esc(x.b) : '') : ''}${x.score == null ? ' (not scored)' : ' — ' + x.score}</option>`).join('')}</select>
+    <div class="who">${kindPill(m.kind)}&nbsp; ${whoHTML(m)}</div>
+    <div class="stepper"><button onclick="bump(-1)">−</button><input class="inp scorein" id="scoreIn" data-id="${m.id}" type="number" min="0" value="${prev ?? m.score ?? 0}"><button onclick="bump(1)">+</button></div>
+    <button class="btn blue" style="width:100%;margin-top:10px" onclick="saveScore()">Save score</button>`;
+}
+function bump(d) { const i = $('scoreIn'); i.value = Math.max(0, (+i.value || 0) + d); }
+function saveScore() {
+  const m = S.matches.find(x => x.id === S.scoring); if (!m) return;
+  m.score = Math.max(0, +$('scoreIn').value || 0);
+  const next = S.matches.find(x => x.score == null); if (next) S.scoring = next.id;
+  calcCounts = {};
+  save(); render();
+}
+
+/* ---------- points calculator (scoring from the official game manual) ---------- */
+let calcCounts = {}, calcEditing = false, calcPasting = false, calcMsg = '';
+const calcTotal = () => S.calc.reduce((s, e, i) => s + (calcCounts[i] || 0) * (+e.p || 0), 0);
+// Reads a pasted Scoring table, e.g. "Each Bean Bag scored on an L2 Goal   6 Points"
+function parseManual(text) {
+  const items = [];
+  text.split(/\r?\n/).forEach(line => {
+    const m = line.match(/^\s*(Each\s.+?)[\s:–—-]+(-?\d+)\s*Points?\b/i);
+    if (!m) return;
+    const label = m[1].replace(/\s+/g, ' ').trim();
+    const g = label.match(/\b(?:in|on|into)\s+(?:an?|the)\s+(.+)$/i);
+    items.push({ n: g ? g[1] : label.replace(/^Each\s+/i, ''), p: +m[2], d: label });
+  });
+  const ver = (text.match(/\b(?:v|Version\s*)(\d+\.\d+)\b/i) || [])[1];
+  const game = (text.match(/VEX IQ (?:Robotics Competition )?([A-Z][\w'&]*(?: [A-Z][\w'&]*)*)/) || [])[1];
+  return { items, version: ver ? 'v' + ver : '', game: game ? 'VEX IQ ' + game : '' };
+}
+function calcReadPaste() {
+  const r = parseManual($('manualPaste').value);
+  if (!r.items.length) { calcMsg = 'Couldn’t find any scoring lines. Copy the rows that start with “Each …” and end with “Points”.'; renderCalc(); return; }
+  S.calc = r.items; calcCounts = {};
+  S.calcSrc = { game: r.game || S.calcSrc.game, version: r.version || 'pasted', url: S.calcSrc.url, at: Date.now() };
+  calcPasting = false; calcMsg = `Read ${r.items.length} scoring rule${r.items.length === 1 ? '' : 's'} from the manual.`;
+  save(); renderCalc();
+}
+function renderCalc() {
+  $('calcEditBtn').textContent = calcEditing ? 'Done' : 'Edit';
+  const src = S.calcSrc || DEFAULT_SRC;
+  const srcLine = `<div class="calc-src">Scoring from the official <b>${esc(src.game)}</b> Game Manual <b>${esc(src.version)}</b>${src.custom ? ' (edited)' : ''} · <a href="${esc(src.url)}" target="_blank" rel="noopener">Open manual ↗</a></div>`;
+  if (calcEditing) {
+    $('calcBd').innerHTML = srcLine + `
+      ${S.calc.map((e, i) => `<div class="calc-edit"><input value="${esc(e.n)}" onchange="S.calc[${i}].n=this.value;S.calcSrc.custom=true;save()"><input type="number" value="${e.p}" onchange="S.calc[${i}].p=+this.value||0;S.calcSrc.custom=true;save()" title="Points each"><button class="btn sm" onclick="S.calc.splice(${i},1);S.calcSrc.custom=true;calcCounts={};save();renderCalc()">✕</button></div>`).join('')}
+      <div class="ctrls" style="margin-top:8px"><button class="btn sm" onclick="S.calc.push({n:'New item',p:1});S.calcSrc.custom=true;save();renderCalc()">+ Add item</button><button class="btn sm" onclick="S.calc=DEFAULT_CALC.map(x=>({...x}));S.calcSrc={...DEFAULT_SRC};calcCounts={};save();renderCalc()">Restore Level Up v2.2</button></div>`;
+    return;
+  }
+  if (calcPasting) {
+    $('calcBd').innerHTML = `<ol class="calc-steps"><li>Open the <a href="${esc(src.url)}" target="_blank" rel="noopener">official game manual's Scoring section ↗</a></li><li>Select the scoring table (and the title, for the version number) and copy it</li><li>Paste it here and press <b>Read manual</b></li></ol>
+      <textarea id="manualPaste" rows="6" placeholder="Each Bean Bag scored in a Floor Goal    1 Point&#10;Each Bean Bag scored on an L1 Goal    3 Points&#10;…"></textarea>
+      ${calcMsg ? `<div class="calc-msg">${esc(calcMsg)}</div>` : ''}
+      <div class="ctrls" style="margin-top:10px"><button class="btn blue sm" onclick="calcReadPaste()">Read manual</button><button class="btn sm" onclick="calcPasting=false;calcMsg='';renderCalc()">Cancel</button></div>`;
+    setTimeout(() => $('manualPaste')?.focus(), 30);
+    return;
+  }
+  $('calcBd').innerHTML = srcLine + (S.calc.length ? S.calc.map((e, i) => `<div class="calc-row"><div class="nm">${esc(e.n)}<small>${e.p} pt${Math.abs(e.p) === 1 ? '' : 's'} each${e.d ? ' · ' + esc(e.d) : ''}</small></div>
+      <div class="st"><button onclick="calcBump(${i},-1)">−</button><input type="number" min="0" value="${calcCounts[i] || 0}" oninput="calcCounts[${i}]=Math.max(0,+this.value||0);calcPaint()"><button onclick="calcBump(${i},1)">+</button></div>
+      <div class="sub" id="csub${i}">${(calcCounts[i] || 0) * e.p}</div></div>`).join('') : '<div class="muted">No items — click Edit to add some.</div>') +
+    (calcMsg ? `<div class="calc-msg">${esc(calcMsg)}</div>` : '') +
+    `<div class="ctrls" style="margin-top:12px"><button class="btn blue sm" onclick="calcUse()">Use as score</button><button class="btn sm" onclick="calcCounts={};renderCalc()">Clear</button><button class="btn sm" onclick="calcPasting=true;calcMsg='';renderCalc()">Update from manual</button></div>
+    <div class="calc-total"><span>TOTAL POINTS</span><b id="calcTotal">${calcTotal()}</b></div>`;
+}
+function calcBump(i, d) { const before = calcTotal(); calcCounts[i] = Math.max(0, (calcCounts[i] || 0) + d); calcMsg = ''; renderCalc(); countTo($('calcTotal'), calcTotal(), before); }
+function calcPaint() { S.calc.forEach((e, i) => { const el = $('csub' + i); if (el) el.textContent = (calcCounts[i] || 0) * e.p; }); countTo($('calcTotal'), calcTotal()); }
+function calcUse() {
+  if (!$('scoreIn')) { alert('Play a match or skills run first — then the total can be sent to its score.'); return; }
+  $('scoreIn').value = calcTotal(); $('scoring').scrollIntoView({ block: 'center' });
+}
+
+/* ---------- rankings ---------- */
+function renderRankings() {
+  const pairs = S.matches.filter(m => isPair(m.kind) && m.score != null);
+  if (!S.teams.length) {
+    const rows = ['tw', 'mix'].map(k => { const s = pairs.filter(m => m.kind === k).map(m => m.score); return { k, n: s.length, avg: avgOf(s), hi: s.length ? Math.max(...s) : 0 }; });
+    $('rankTable').innerHTML = `<table><thead><tr><th>Format</th><th class="r">Matches scored</th><th class="r">Average</th><th class="r">High score</th></tr></thead><tbody>${rows.map(r => `<tr><td>${kindPill(r.k)}</td><td class="r">${r.n}</td><td class="r avg">${r.n ? r.avg.toFixed(1) : '—'}</td><td class="r">${r.n ? r.hi : '—'}</td></tr>`).join('')}</tbody></table><div class="muted" style="padding:10px 14px">Add teams (optional) to rank each team by its average.</div>`;
+    return;
+  }
+  const rows = S.teams.map(t => {
+    const sc = pairs.filter(m => m.a === t || m.b === t).map(m => m.score);
+    return { t, n: sc.length, avg: avgOf(sc), hi: sc.length ? Math.max(...sc) : 0, tot: sc.reduce((a, b) => a + b, 0) };
+  }).sort((x, y) => y.avg - x.avg || y.hi - x.hi || y.n - x.n);
+  $('rankTable').innerHTML = `<table><thead><tr><th>Rank</th><th>Team</th><th class="r">Matches</th><th class="r">Average</th><th class="r">High score</th><th class="r">Total points</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td class="rk">${i + 1}</td><td>${badge(r.t)}</td><td class="r">${r.n}</td><td class="r avg">${r.n ? r.avg.toFixed(1) : '—'}</td><td class="r">${r.n ? r.hi : '—'}</td><td class="r">${r.tot}</td></tr>`).join('')}</tbody></table>`;
+}
+function renderSkills() {
+  const runs = S.matches.filter(m => !isPair(m.kind) && m.score != null);
+  const keys = [...new Set([...S.teams, ...runs.map(m => m.a || '')])].filter(k => runs.some(m => (m.a || '') === k));
+  if (!keys.length) { $('skillsTable').innerHTML = '<div class="empty">No skills runs scored yet. Pick Driver Skills or Autonomous Skills on the timer.</div>'; return; }
+  const rows = keys.map(k => {
+    const d = runs.filter(m => (m.a || '') === k && m.kind === 'drv').map(m => m.score).sort((a, b) => b - a);
+    const a = runs.filter(m => (m.a || '') === k && m.kind === 'auto').map(m => m.score).sort((a, b) => b - a);
+    return { k, d: d[0] || 0, a: a[0] || 0, dn: d.length, an: a.length, tot: (d[0] || 0) + (a[0] || 0), avgD: avgOf(d), avgA: avgOf(a) };
+  }).sort((x, y) => y.tot - x.tot || y.a - x.a || y.d - x.d);
+  $('skillsTable').innerHTML = `<table><thead><tr><th>Rank</th><th>Team</th><th class="r">Combined</th><th class="r">Best auto</th><th class="r">Best driver</th><th class="r">Avg auto</th><th class="r">Avg driver</th><th class="r">Runs (A / D)</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td class="rk">${i + 1}</td><td>${r.k ? badge(r.k) : '<span class="muted">No team</span>'}</td><td class="r avg">${r.tot}</td><td class="r">${r.an ? r.a : '—'}</td><td class="r">${r.dn ? r.d : '—'}</td><td class="r">${r.an ? r.avgA.toFixed(1) : '—'}</td><td class="r">${r.dn ? r.avgD.toFixed(1) : '—'}</td><td class="r">${r.an} / ${r.dn}</td></tr>`).join('')}</tbody></table>`;
+}
+function renderResults() {
+  const list = S.matches.slice().reverse();
+  $('resultsTable').innerHTML = list.length ? `<table><thead><tr><th>Run</th><th>Type</th><th>Teams</th><th class="r">Score</th><th>Status</th></tr></thead><tbody>${list.map(m => `<tr><td><b>${runLabel(m)}</b></td><td>${kindPill(m.kind)}</td><td>${whoHTML(m)}</td><td class="r avg">${m.score ?? '—'}</td><td>${m.score != null ? '<span class="pill ok">Final</span>' : `<a href="#scoring" onclick="S.scoring='${m.id}';renderScoring()"><span class="pill no">Needs score</span></a>`}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nothing played yet.</div>';
+}
+function saveTeams() {
+  S.teams = [...new Set($('teamsIn').value.split(/[\n,]+/).map(s => s.trim().toUpperCase()).filter(Boolean))];
+  if (S.cur && !(S.teams.includes(S.cur.a) && S.teams.includes(S.cur.b))) S.cur = null;
+  if (S.skTeam && !S.teams.includes(S.skTeam)) S.skTeam = '';
+  save(); render();
+}
+function resetAll() { if (confirm('Clear all teams, matches, skills runs and scores?')) { const calc = S.calc, src = S.calcSrc; S = fresh(); S.calc = calc; S.calcSrc = src; save(); render(); } }
+document.addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.matches('input,textarea,select,button')) { e.preventDefault(); if (!$('startBtn').disabled) startMatch(); } });
+
+/* ---------- React Bits ports (vanilla JS versions of CountUp, BlurText, FadeContent, Squares) ---------- */
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// CountUp — eases a number from its current value to the new one
+function countTo(el, to, from = null, decimals = 0) {
+  if (!el) return;
+  const start = from ?? (parseFloat(el.dataset.v ?? el.textContent) || 0);
+  el.dataset.v = to;
+  if (reduceMotion || start === to) { el.textContent = to.toFixed(decimals); return; }
+  const t0 = performance.now(), dur = 900, id = (el._cu = (el._cu || 0) + 1);
+  const step = now => {
+    if (el._cu !== id) return;
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = (start + (to - start) * e).toFixed(decimals);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+// BlurText — words come into focus one after another
+document.querySelectorAll('h1.evname').forEach(h => {
+  h.innerHTML = h.textContent.split(' ').map((w, i) => `<span class="blur-word" style="animation-delay:${i * 0.12}s">${esc(w)}</span>`).join(' ');
+});
+// FadeContent — sections fade up as they scroll into view
+(() => {
+  if (reduceMotion) return;
+  const els = [...document.querySelectorAll('main .card, main section.block h2')];
+  els.forEach((el, i) => { el.classList.add('fade-content'); el.style.transitionDelay = (i % 4) * 0.06 + 's'; });
+  const reveal = () => els.forEach(el => { if (!el.classList.contains('in') && el.getBoundingClientRect().top < innerHeight * .95) el.classList.add('in'); });
+  addEventListener('scroll', reveal, { passive: true }); addEventListener('resize', reveal);
+  setTimeout(reveal, 60);
+})();
+// Squares — slowly drifting grid behind the event banner (no mouse interaction)
+(() => {
+  const c = $('squares'); if (!c || reduceMotion) return;
+  const ctx = c.getContext('2d'), size = 44, speed = 0.25;
+  let off = 0, w = 0, h = 0;
+  const fit = () => { const r = c.getBoundingClientRect(), d = devicePixelRatio || 1; w = r.width; h = r.height; c.width = w * d; c.height = h * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
+  addEventListener('resize', fit); fit();
+  (function draw() {
+    off = (off + speed) % size;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.lineWidth = 1;
+    for (let x = -size + off; x < w + size; x += size) for (let y = -size + off; y < h + size; y += size) ctx.strokeRect(Math.round(x) + .5, Math.round(y) + .5, size, size);
+    const g = ctx.createRadialGradient(w * .35, h / 2, 0, w * .35, h / 2, Math.max(w, h) * .7);
+    g.addColorStop(0, 'rgba(13,34,64,0)'); g.addColorStop(1, 'rgba(13,34,64,0.85)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    requestAnimationFrame(draw);
+  })();
+})();
+
+render(); tick();
+</script>
+</body>
+</html>
