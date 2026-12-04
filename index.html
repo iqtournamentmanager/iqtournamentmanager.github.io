@@ -196,7 +196,12 @@ body.big .timer:hover{cursor:default}
 .loader-sub .live{display:inline-flex;align-items:center;gap:6px;color:#0a7a3d;font-weight:700}
 .loader-sub .live:before{content:"";width:8px;height:8px;border-radius:50%;background:#12a150;animation:pulse 1.6s infinite}
 @keyframes pulse{50%{opacity:.35}}
+.loader-sub .ok{color:#0a5bb5;font-weight:700}
 .loader-sub .err{color:#b42318;font-weight:600}
+.nokey{padding:0 16px 12px;font-size:13px;color:var(--muted);line-height:1.9}
+.nokey b{color:inherit;font-weight:800}.nokey .btn{margin-left:6px;vertical-align:middle}.nokey kbd{font:600 11px system-ui;border:1px solid #c5cdd9;border-bottom-width:2px;padding:1px 5px;border-radius:3px}
+.nokey label{cursor:pointer}
+body.dropping:after{content:"Drop the Teams XLS / Skills XLS here";position:fixed;inset:14px;z-index:999;display:flex;align-items:center;justify-content:center;border:3px dashed #0071ce;background:rgba(0,40,90,.82);color:#fff;font:800 28px system-ui;pointer-events:none}
 #evKeyRow{display:none;padding:0 16px 12px}
 #evKeyRow.open{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #evKeyRow input{padding:8px 10px;border:1px solid #c5cdd9;min-width:260px}
@@ -320,8 +325,9 @@ footer .legal{text-align:center;padding:18px;font-size:13px;color:#9fb0c8}
 
 <main><div class="in">
   <div class="card" id="loader" style="margin-bottom:22px">
-    <div class="loader-card"><span class="t">Got a VEX Events link?</span><input id="evLink" placeholder="Paste it here — e.g. https://events.vex.com/…/RE-VIQRC-26-1234" onkeydown="if(event.key==='Enter')loadEvent()"><button class="btn blue" id="evBtn" onclick="loadEvent()">Load tournament</button></div>
+    <div class="loader-card"><span class="t">Got a VEX Events link?</span><input id="evLink" placeholder="Paste it here — e.g. https://events.vex.com/…/RE-VIQRC-26-1234" onkeydown="if(event.key==='Enter')loadEvent()" onpaste="pasteEventPage(event)"><button class="btn blue" id="evBtn" onclick="loadEvent()">Load tournament</button></div>
     <div class="loader-sub" id="evStatus"></div>
+    <div class="nokey">No API key needed: on the event page, download <b>Teams XLS</b> and <b>Skills XLS</b> and drop them anywhere here — or copy the whole event page (<kbd>⌘A</kbd> <kbd>⌘C</kbd>) and paste it in the box. <label class="btn sm">Choose files<input type="file" multiple accept=".xls,.xlsx,.csv,.txt,.htm,.html" hidden onchange="importEventFiles(this.files);this.value=''"></label></div>
     <div id="evKeyRow"><input id="evKey" type="password" autocomplete="off" placeholder="Your VEX Events API key"><button class="btn sm" onclick="saveKey()">Save key</button><span class="muted">Stays in this browser only.</span></div>
   </div>
   <div class="grid" id="timer">
@@ -962,6 +968,7 @@ function renderLoader() {
   let h = '';
   if (evStatusNote) h += `<span class="${evStatusErr ? 'err' : ''}">${esc(evStatusNote)}</span>`;
   else if (e?.live) h += `<span class="live">Live from VEX Events</span><span>Updated ${new Date(e.checked || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · checks every minute</span>`;
+  else if (e?.files) h += `<span class="ok">✓ Read from VEX Events files</span><span>Drop new files or paste the page again anytime to update.</span>`;
   else h += '<span>Teams, schedule and scores fill in by themselves. You’ll get a notification when new scores come in.</span>';
   if (e) h += `<a onclick="shareEvent()">Copy share link</a><a onclick="leaveEvent()">Go back to the demo</a>`;
   h += `<a onclick="$('evKeyRow').classList.toggle('open')">${vexKey() ? 'Change API key' : 'Use my own API key'}</a>`;
@@ -978,7 +985,7 @@ async function loadEvent() {
   if (!sku) return evStatus('That doesn’t look like a VEX Events link — it should have something like RE-VIQRC-26-1234 in it.', true);
   if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(() => render());
   const key = vexKey();
-  if (!key) { $('evKeyRow').classList.add('open'); return evStatus('VEX Events only shares event data with an API key. Paste yours below once and you’re set.', true); }
+  if (!key) { if (/^https?:/i.test(raw)) window.open(raw, '_blank', 'noopener'); return evStatus('Opened the event page. Download Teams XLS and Skills XLS there and drop them here — or copy the whole page (⌘A, ⌘C) and paste it in the box.', false); }
   $('evBtn').disabled = true; evStatus('Loading ' + sku + '…');
   try {
     const [e] = await vexApi(key, '/events?sku[]=' + sku);
@@ -1035,6 +1042,163 @@ async function syncEvent(first) {
   syncing = false;
 }
 setInterval(() => syncEvent(false), 60000);
+
+/* ---------- read VEX Events files without an API (Teams XLS, Skills XLS, or the copied event page) ---------- */
+// tiny reader for old-style .xls (OLE2 + BIFF8) — enough for VEX Events reports, no library needed
+function readXls(buf) {
+  const u = new Uint8Array(buf), dv = new DataView(buf);
+  if (dv.getUint32(0, true) !== 0xE011CFD0) throw new Error('not xls');
+  const ss = 1 << dv.getUint16(30, true), mss = 1 << dv.getUint16(32, true), cutoff = dv.getUint32(56, true);
+  const off = s => (s + 1) * ss;
+  const difat = []; for (let i = 0; i < 109; i++) difat.push(dv.getInt32(76 + i * 4, true));
+  let dx = dv.getInt32(68, true);
+  while (dx >= 0 && off(dx) < u.length) { for (let i = 0; i < ss / 4 - 1; i++) difat.push(dv.getInt32(off(dx) + i * 4, true)); dx = dv.getInt32(off(dx) + ss - 4, true); }
+  const fat = []; difat.filter(s => s >= 0).forEach(s => { for (let i = 0; i < ss / 4; i++) fat.push(dv.getInt32(off(s) + i * 4, true)); });
+  const chain = (s, t) => { const out = []; let g = 0; while (s >= 0 && g++ < 1e6) { out.push(s); s = t[s]; } return out; };
+  const big = s => { const c = chain(s, fat), r = new Uint8Array(c.length * ss); c.forEach((x, i) => r.set(u.subarray(off(x), off(x) + ss), i * ss)); return r; };
+  const dir = big(dv.getInt32(48, true)), dd = new DataView(dir.buffer);
+  const ents = []; for (let p = 0; p + 128 <= dir.length; p += 128) { const nl = dd.getUint16(p + 64, true); let n = ''; for (let i = 0; i < nl / 2 - 1; i++) n += String.fromCharCode(dd.getUint16(p + i * 2, true)); ents.push({ n, type: dir[p + 66], start: dd.getInt32(p + 116, true), size: dd.getUint32(p + 120, true) }); }
+  const root = ents[0], wb = ents.find(e => /^(workbook|book)$/i.test(e.n));
+  if (!wb) throw new Error('no workbook');
+  let data;
+  if (wb.size >= cutoff) data = big(wb.start).subarray(0, wb.size);
+  else {
+    const ms = big(root.start), mfat = []; const mf = big(dv.getInt32(60, true)), mdv = new DataView(mf.buffer); for (let i = 0; i < mf.length / 4; i++) mfat.push(mdv.getInt32(i * 4, true));
+    const c = chain(wb.start, mfat); data = new Uint8Array(c.length * mss); c.forEach((x, i) => data.set(ms.subarray(x * mss, x * mss + mss), i * mss)); data = data.subarray(0, wb.size);
+  }
+  const b = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  // collect records, joining CONTINUE onto SST
+  const recs = []; for (let p = 0; p + 4 <= data.length;) { const t = b.getUint16(p, true), l = b.getUint16(p + 2, true); recs.push({ t, p: p + 4, l }); p += 4 + l; }
+  const sst = []; const rk = v => { let n = v & 2 ? (v >> 2) : (() => { const t = new DataView(new ArrayBuffer(8)); t.setUint32(4, v & 0xFFFFFFFC, true); return t.getFloat64(0, true); })(); return v & 1 ? n / 100 : n; };
+  const rows = []; const put = (r, c, v) => { (rows[r] = rows[r] || [])[c] = v; };
+  let bofs = 0;
+  for (let i = 0; i < recs.length; i++) {
+    const { t, p, l } = recs[i];
+    if (t === 0x809) { bofs++; if (bofs > 2) break; continue; } // first worksheet only
+    if (t === 0xFC) { // shared strings, may span CONTINUE records
+      const segs = [[p, p + l]]; while (recs[i + 1] && recs[i + 1].t === 0x3C) { i++; segs.push([recs[i].p, recs[i].p + recs[i].l]); }
+      let si = 0, q = segs[0][0] + 8; const n = b.getUint32(segs[0][0] + 4, true);
+      const need = k => { if (q + k > segs[si][1] && si + 1 < segs.length) { si++; q = segs[si][0]; return true; } return false; };
+      for (let k = 0; k < n; k++) {
+        need(3); const cch = b.getUint16(q, true); let fl = data[q + 2]; q += 3;
+        let runs = 0, ext = 0; if (fl & 8) { runs = b.getUint16(q, true); q += 2; } if (fl & 4) { ext = b.getUint32(q, true); q += 4; }
+        let s = '';
+        while (s.length < cch) { if (q >= segs[si][1]) { si++; q = segs[si][0]; fl = data[q]; q++; } const w = fl & 1 ? 2 : 1; s += String.fromCharCode(w === 2 ? b.getUint16(q, true) : data[q]); q += w; }
+        q += runs * 4 + ext; while (si + 1 < segs.length && q >= segs[si][1]) { q = segs[si + 1][0] + (q - segs[si][1]); si++; }
+        sst.push(s);
+      }
+    } else if (bofs === 2) {
+      if (t === 0xFD) put(b.getUint16(p, true), b.getUint16(p + 2, true), sst[b.getUint32(p + 6, true)] ?? '');
+      else if (t === 0x203) put(b.getUint16(p, true), b.getUint16(p + 2, true), b.getFloat64(p + 6, true));
+      else if (t === 0x27E) put(b.getUint16(p, true), b.getUint16(p + 2, true), rk(b.getInt32(p + 6, true)));
+      else if (t === 0xBD) { const r = b.getUint16(p, true), c0 = b.getUint16(p + 2, true), m = (l - 6) / 6; for (let k = 0; k < m; k++) put(r, c0 + k, rk(b.getInt32(p + 4 + k * 6 + 2, true))); }
+      else if (t === 0x204) { const cch = b.getUint16(p + 6, true), w = data[p + 8] & 1 ? 2 : 1; let s = ''; for (let k = 0; k < cch; k++) s += String.fromCharCode(w === 2 ? b.getUint16(p + 9 + k * 2, true) : data[p + 9 + k]); put(b.getUint16(p, true), b.getUint16(p + 2, true), s); }
+      else if (t === 0x06 && b.getUint16(p + 12, true) !== 0xFFFF) put(b.getUint16(p, true), b.getUint16(p + 2, true), b.getFloat64(p + 6, true));
+    }
+  }
+  return Array.from(rows, r => Array.from(r || [], v => v == null ? '' : String(v).trim()));
+}
+const splitRows = t => t.split(/\r?\n/).map(l => (l.includes('\t') ? l.split('\t') : l.includes(',') ? l.split(',').map(x => x.replace(/^"|"$/g, '')) : [l]).map(x => x.trim()));
+const isTeamNo = s => /^\d{1,6}[A-Z]?$/i.test(String(s).trim()) && /[A-Z]$/i.test(String(s).trim());
+
+// turn a sheet (array of rows) into IQTM details; returns what it found
+function sheetToDetails(rows) {
+  const got = { teams: [], names: {}, skills: [] };
+  for (let h = 0; h < rows.length; h++) {
+    const hd = rows[h].map(x => String(x).toLowerCase());
+    const col = re => hd.findIndex(x => re.test(x));
+    const cTeam = col(/^team( ?#| number)?$/);
+    if (cTeam < 0) continue;
+    const cName = col(/^team name$/), cType = col(/^type$/), cHigh = col(/^high ?score$/), cDrv = col(/^driver high ?score$/), cPrg = col(/^(programming|autonomous) high ?score$/);
+    for (let r = h + 1; r < rows.length; r++) {
+      const row = rows[r], t = String(row[cTeam] || '').toUpperCase();
+      if (!isTeamNo(t)) { if (row.join('').trim() === '') continue; break; }
+      if (!got.teams.includes(t)) got.teams.push(t);
+      if (cName >= 0 && row[cName]) got.names[t] = row[cName];
+      if (cType >= 0 && cHigh >= 0) { const ty = String(row[cType]).toLowerCase(); got.skills.push({ t, kind: /driver/.test(ty) ? 'drv' : 'auto', score: +row[cHigh] || 0 }); }
+      if (cDrv >= 0) got.skills.push({ t, kind: 'drv', score: +row[cDrv] || 0 });
+      if (cPrg >= 0) got.skills.push({ t, kind: 'auto', score: +row[cPrg] || 0 });
+    }
+  }
+  return got;
+}
+// copied event page: name, date, place, plus any tables (teams, skills, match results)
+function pageToDetails(text) {
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const after = k => { const i = lines.findIndex(l => l.toLowerCase() === k); return i >= 0 ? lines[i + 1] : ''; };
+  const got = sheetToDetails(splitRows(text));
+  const sku = (text.match(/RE-[A-Z]+-\d{2}-\d{4,5}/i) || [])[0]?.toUpperCase();
+  const skip = /^(skip to main content|previous|next|menu|home|events|sign in|log in|search)$/i;
+  const codeAt = lines.findIndex(l => /^event code$/i.test(l));
+  if (sku || codeAt >= 0) {
+    got.name = lines.find(l => !skip.test(l) && l.length > 6 && !/^date$/i.test(l)) || '';
+    got.date = after('date'); got.place = after('event region') || after('location');
+    got.sku = sku;
+  }
+  // match results: a line with a match label, 2 team numbers and a score
+  got.results = [];
+  lines.forEach(l => {
+    const m = l.match(/^(Q|Qual(?:ification)?|TeamWork|TM|Practice|P|Final|F)\s*#?\s*(\d+)\b(.*)$/i); if (!m) return;
+    const rest = m[3], ts = (rest.match(/\b\d{1,6}[A-Z]\b/gi) || []).map(x => x.toUpperCase()), nums = (rest.replace(/\b\d{1,6}[A-Z]\b/gi, ' ').match(/\b\d{1,3}\b/g) || []).map(Number);
+    if (!ts.length || !nums.length) return;
+    const fin = /^f/i.test(m[1]), prac = /^p/i.test(m[1]);
+    if (prac) return;
+    got.results.push({ label: (fin ? 'F' : 'Q') + m[2], num: +m[2], a: ts[0], b: ts[1] || null, score: nums[nums.length - 1], fin });
+  });
+  return got;
+}
+async function readEventFile(f) {
+  const buf = await f.arrayBuffer(), head = new Uint8Array(buf.slice(0, 4));
+  if (head[0] === 0xD0 && head[1] === 0xCF) return sheetToDetails(readXls(buf));
+  if (head[0] === 0x50 && head[1] === 0x4B) { // .xlsx — load SheetJS only when needed
+    const X = await import('https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs');
+    const wb = X.read(buf); return sheetToDetails(X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' }).map(r => r.map(String)));
+  }
+  const t = new TextDecoder().decode(buf);
+  if (/<html/i.test(t)) { const d = new DOMParser().parseFromString(t, 'text/html'); d.querySelectorAll('td,th').forEach(c => c.append('\t')); d.querySelectorAll('tr').forEach(r => r.append('\n')); return pageToDetails(d.body.innerText || d.body.textContent); }
+  return pageToDetails(t);
+}
+function applyDetails(gots, src) {
+  const g = { teams: [], names: {}, skills: [], results: [] };
+  gots.forEach(x => { x.teams.forEach(t => { if (!g.teams.includes(t)) g.teams.push(t); }); Object.assign(g.names, x.names); g.skills.push(...x.skills); g.results.push(...(x.results || [])); ['name', 'date', 'place', 'sku'].forEach(k => { if (x[k]) g[k] = x[k]; }); });
+  if (!g.teams.length && !g.name && !g.results.length) return toast('Couldn’t find any teams or scores in ' + src + '. Use the Teams XLS / Skills XLS from the event page.');
+  if (g.name || g.sku) {
+    const st = Date.parse((g.date || '').split(/\s+-\s+/)[0]);
+    S.event = { ...(S.event || {}), sku: g.sku || S.event?.sku || '', name: g.name || S.event?.name || g.sku, start: isNaN(st) ? S.event?.start || null : new Date(st).toISOString(), place: g.place || S.event?.place || '', live: false, files: true };
+  } else if (!S.event) S.event = { name: '', files: true, live: false };
+  const newTeams = g.teams.filter(t => !S.teams.includes(t));
+  S.teams = S.teams.concat(newTeams);
+  S.teamNames = { ...(S.teamNames || {}), ...g.names };
+  // skills: keep the best per team + type, replacing earlier imports
+  const best = {}; g.skills.filter(s => s.score > 0).forEach(s => { const k = s.t + s.kind; if (!best[k] || s.score > best[k].score) best[k] = s; });
+  const ks = Object.values(best);
+  const dropIds = new Set(ks.map(s => 'k' + s.t + s.kind).concat(g.results.map(r => 'x' + r.label)));
+  ks.forEach(s => { if (!S.teams.includes(s.t)) S.teams.push(s.t); });
+  g.results.forEach(r => [r.a, r.b].forEach(t => { if (t && !S.teams.includes(t)) S.teams.push(t); }));
+  S.matches = S.matches.filter(m => !dropIds.has(m.id)).concat(
+    ks.map(s => ({ id: 'k' + s.t + s.kind, src: 'vex', kind: s.kind, a: s.t, b: null, score: s.score, label: (s.kind === 'drv' ? 'Driver' : 'Auto') + ' skills', at: 0 })),
+    g.results.map(r => ({ id: 'x' + r.label, src: 'vex', kind: r.fin ? 'fin' : 'tw', a: r.a, b: r.b, score: r.score, label: r.label, at: r.num + (r.fin ? 1e4 : 0) })));
+  if (newTeams.length && !S.sched.some(x => x.played)) genSched();
+  S.notify = { high: true, final: true };
+  evStatusNote = ''; save(); render();
+  const bits = []; if (g.name) bits.push(g.name); if (g.teams.length) bits.push(g.teams.length + ' teams'); if (ks.length) bits.push(ks.length + ' skills scores'); if (g.results.length) bits.push(g.results.length + ' match scores');
+  toast('Read ' + src + ': ' + bits.join(', '));
+}
+async function importEventFiles(files) {
+  files = [...files]; if (!files.length) return;
+  const gots = [];
+  for (const f of files) { try { gots.push(await readEventFile(f)); } catch (e) { toast('Couldn’t read ' + f.name); } }
+  if (gots.length) applyDetails(gots, files.length === 1 ? files[0].name : files.length + ' files');
+}
+function pasteEventPage(e) {
+  const t = (e.clipboardData || window.clipboardData).getData('text');
+  if (t.split('\n').length < 4 && t.length < 200) return; // a normal link — let it paste
+  e.preventDefault(); applyDetails([pageToDetails(t)], 'the pasted page');
+}
+// drop files anywhere on the page
+addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); document.body.classList.add('dropping'); } });
+addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
+addEventListener('drop', e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); document.body.classList.remove('dropping'); const fs = [...e.dataTransfer.files]; const txt = fs.filter(f => /\.txt$/i.test(f.name)); if (txt.length && txt.length === fs.length) { f0: { const r = new FileReader(); r.onload = () => { if (r.result.includes(TXT_MARK)) importTxt(txt[0]); else importEventFiles(fs); }; r.readAsText(txt[0]); } } else importEventFiles(fs); });
 
 /* ---------- notifications ---------- */
 function toast(t, btn, fn) {
