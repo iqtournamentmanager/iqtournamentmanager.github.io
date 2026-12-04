@@ -75,6 +75,11 @@ body.dark .trend svg text{fill:#93a0b6}
 body.dark .trend .tip{background:#141c2b;border-color:#243045;color:var(--ink)}
 body.dark .menu-btn{background:#0f1726;color:#e3e9f2;border-color:#2b3850}
 @media(max-width:980px){body.dark .nav nav.open{background:#141c2b}}
+.bigrank .dots{position:absolute;bottom:3vh;display:flex;gap:10px}
+.bigrank .dots i{width:10px;height:10px;border-radius:50%;background:#555}
+.bigrank .dots i.on{background:#fff}
+.countdown{font-size:12px;font-weight:800;color:#b26b00;background:#fff3dc;padding:3px 8px;margin-left:8px;white-space:nowrap}
+.rank-search{padding:7px 10px;border:1px solid #c5cdd9;font-size:14px;min-width:180px}
 /* big-screen rankings */
 .bigrank{position:fixed;inset:0;z-index:1100;background:radial-gradient(ellipse 95% 80% at 50% 0%,#3d3d3d 0%,#202020 48%,#0c0c0c 100%);color:#fff;display:none;flex-direction:column;align-items:center;padding:3vh 4vw;font-family:"Open Sans",Arial,sans-serif}
 .bigrank.on{display:flex}
@@ -379,7 +384,7 @@ footer .legal{text-align:center;padding:18px;font-size:13px;color:#9fb0c8}
       <div class="legend" id="trendLegend"><span><i style="background:#0071ce"></i>Running average</span><span><i class="dot" style="background:#d97706"></i>Match score</span></div>
       <div class="trend" id="trend"></div>
     </div>
-    <div class="card"><div id="rankTable"></div></div>
+    <div class="card"><div class="hd"><h3>All teams</h3><input class="rank-search" id="rankSearch" placeholder="Find a team…" oninput="renderRankings()"></div><div id="rankTable"></div></div>
   </section>
 
   <section class="block" id="skills">
@@ -406,7 +411,7 @@ footer .legal{text-align:center;padding:18px;font-size:13px;color:#9fb0c8}
   <div class="legal">IQTM is not affiliated with VEX Robotics or the REC Foundation.</div>
 </footer>
 <div class="teamcard-bg" id="teamCard" onclick="if(event.target===this)closeTeam()"><div class="teamcard" id="teamCardBody"></div></div>
-<div class="bigrank" id="bigRank" onclick="if(event.target.classList.contains('x'))hideBigRank()"><div class="wm"></div><button class="x">Close (Esc)</button><h2 class="evname"></h2><div class="sub">Teamwork rankings · by average score</div><div id="bigRankBody"></div></div>
+<div class="bigrank" id="bigRank" onclick="if(event.target.classList.contains('x'))hideBigRank()"><div class="wm"></div><button class="x">Close (Esc)</button><h2 class="evname"></h2><div class="sub" id="bigRankSub">Teamwork rankings · by average score</div><div id="bigRankBody"></div><div class="dots" id="bigDots"></div></div>
 <div id="ytbox"><div id="ytplayer"></div></div>
 
 <script>
@@ -548,7 +553,25 @@ function bigRankRows() {
   return S.teams.map(t => { const sc = pairs.filter(m => m.a === t || (m.b === t && !m.surB)).map(m => m.score); return { t, n: sc.length, avg: avgOf(sc), hi: sc.length ? Math.max(...sc) : 0 }; })
     .filter(r => r.n).sort((x, y) => y.avg - x.avg || y.hi - x.hi).slice(0, 10);
 }
+let bigPage = 0;
+const BIG_PAGES = ['rank', 'next', 'latest'];
 function paintBigRank() {
+  const page = BIG_PAGES[bigPage % BIG_PAGES.length];
+  $('bigDots').innerHTML = BIG_PAGES.map((p, i) => `<i class="${i === bigPage % BIG_PAGES.length ? 'on' : ''}"></i>`).join('');
+  const T = x => x.time ? new Date(x.time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+  if (page === 'next') {
+    $('bigRankSub').textContent = 'Up next';
+    const up = S.sched.filter(x => !x.mid && !x.played).slice(0, 8);
+    $('bigRankBody').innerHTML = up.length ? `<table><thead><tr><th>Match</th><th>Time</th><th>Teams</th></tr></thead><tbody>${up.map(x => `<tr><td><b>Q${x.num}</b></td><td>${T(x)}</td><td>${badge(x.a)} &nbsp;+&nbsp; ${badge(x.b)}</td></tr>`).join('')}</tbody></table>` : '<div class="sub" style="margin-top:20vh">No more scheduled matches.</div>';
+    return;
+  }
+  if (page === 'latest') {
+    $('bigRankSub').textContent = 'Latest scores';
+    const ls = S.matches.filter(m => m.score != null).slice(-8).reverse();
+    $('bigRankBody').innerHTML = ls.length ? `<table><thead><tr><th>Run</th><th>Teams</th><th class="r">Score</th></tr></thead><tbody>${ls.map(m => `<tr><td><b>${esc(runLabel(m))}</b></td><td>${m.a ? badge(m.a) + (m.b ? ' &nbsp;+&nbsp; ' + badge(m.b) : '') : ''}</td><td class="r av">${m.score}</td></tr>`).join('')}</tbody></table>` : '<div class="sub" style="margin-top:20vh">No scores yet.</div>';
+    return;
+  }
+  $('bigRankSub').textContent = 'Teamwork rankings · by average score';
   const rows = bigRankRows();
   $('bigRankBody').innerHTML = rows.length ? `<table><thead><tr><th>Rank</th><th>Team</th><th class="r">Matches</th><th class="r">Average</th><th class="r">High</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td><b>${i + 1}</b></td><td>${badge(r.t)}<span class="nm">${esc(S.teamNames?.[r.t] || '')}</span></td><td class="r">${r.n}</td><td class="r av">${r.avg.toFixed(1)}</td><td class="r">${r.hi}</td></tr>`).join('')}</tbody></table>` : '<div class="sub" style="margin-top:20vh">Rankings show up here once teams have scores.</div>';
 }
@@ -556,7 +579,7 @@ let bigRankTimer;
 function showBigRank() {
   paintBigRank(); $('bigRank').classList.add('on');
   const d = document.documentElement; try { const p = (d.requestFullscreen || d.webkitRequestFullscreen)?.call(d); p?.catch?.(() => {}); } catch (e) {}
-  clearInterval(bigRankTimer); bigRankTimer = setInterval(paintBigRank, 5000); // keeps up with new scores
+  bigPage = 0; clearInterval(bigRankTimer); bigRankTimer = setInterval(() => { bigPage++; paintBigRank(); }, 10000); // rotates: rankings → up next → latest scores
 }
 function hideBigRank() {
   $('bigRank').classList.remove('on'); clearInterval(bigRankTimer);
@@ -786,8 +809,9 @@ function renderRankings() {
   const rows = S.teams.map(t => {
     const sc = pairs.filter(m => m.a === t || (m.b === t && !m.surB)).map(m => m.score);
     return { t, n: sc.length, avg: avgOf(sc), hi: sc.length ? Math.max(...sc) : 0, tot: sc.reduce((a, b) => a + b, 0) };
-  }).sort((x, y) => y.avg - x.avg || y.hi - x.hi || y.n - x.n);
-  $('rankTable').innerHTML = `<table><thead><tr><th>Rank</th><th>Team</th><th class="r">Matches</th><th class="r">Average</th><th class="r">High score</th><th class="r">Total points</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td class="rk">${i + 1}</td><td>${badge(r.t)}${S.teamNames?.[r.t] ? ` <span class="muted">${esc(S.teamNames[r.t])}</span>` : ''}</td><td class="r">${r.n}</td><td class="r avg">${r.n ? r.avg.toFixed(1) : '—'}</td><td class="r">${r.n ? r.hi : '—'}</td><td class="r">${r.tot}</td></tr>`).join('')}</tbody></table>`;
+  }).sort((x, y) => y.avg - x.avg || y.hi - x.hi || y.n - x.n).map((r, i) => ({ ...r, rank: i + 1 }));
+  const qy = ($('rankSearch')?.value || '').trim().toLowerCase(), shown = qy ? rows.filter(r => r.t.toLowerCase().includes(qy) || (S.teamNames?.[r.t] || '').toLowerCase().includes(qy)) : rows;
+  $('rankTable').innerHTML = !shown.length ? '<div class="empty">No team matches that.</div>' : `<table><thead><tr><th>Rank</th><th>Team</th><th class="r">Matches</th><th class="r">Average</th><th class="r">High score</th><th class="r">Total points</th></tr></thead><tbody>${shown.map(r => `<tr><td class="rk">${r.rank}</td><td>${badge(r.t)}${S.teamNames?.[r.t] ? ` <span class="muted">${esc(S.teamNames[r.t])}</span>` : ''}</td><td class="r">${r.n}</td><td class="r avg">${r.n ? r.avg.toFixed(1) : '—'}</td><td class="r">${r.n ? r.hi : '—'}</td><td class="r">${r.tot}</td></tr>`).join('')}</tbody></table>`;
 }
 function renderSkills() {
   const runs = S.matches.filter(m => !isPair(m.kind) && m.score != null);
@@ -1180,12 +1204,20 @@ function setMyTeam(t) {
   if (t) { toast('Following ' + t + ' — you’ll get a heads-up when it’s up next'); if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); }
 }
 let lastUpNext = null;
+function myCountdown() {
+  if (!S.myTeam) return '';
+  const nx = S.sched.find(x => !x.mid && !x.played && (x.a === S.myTeam || x.b === S.myTeam) && x.time);
+  if (!nx) return '';
+  const min = Math.round((Date.parse(nx.time) - Date.now()) / 60000);
+  return min < -5 ? '' : `<span class="countdown" title="${esc(S.myTeam)}'s next match">${esc(S.myTeam)} · Q${nx.num} ${min <= 0 ? 'now' : 'in ' + (min >= 60 ? Math.floor(min / 60) + ' h ' + (min % 60) + ' min' : min + ' min')}</span>`;
+}
+setInterval(() => { const el = $('myCd'); if (el) el.innerHTML = myCountdown(); }, 30000);
 function checkUpNext() {
   if (!S.myTeam) return;
   const nx = S.sched.filter(x => !x.mid && !x.played).slice(0, 2).find(x => x.a === S.myTeam || x.b === S.myTeam);
   if (nx && nx.id !== lastUpNext) { lastUpNext = nx.id; if (S._seenUp !== nx.id) { S._seenUp = nx.id; save(); notify(S.myTeam + ' is up soon', 'Q' + nx.num + ' with ' + (nx.a === S.myTeam ? nx.b : nx.a) + ' — head to the field'); } }
 }
-const _render = render; render = function () { _render(); const sel = $('myTeam'); sel.innerHTML = '<option value="">—</option>' + S.teams.map(t => `<option ${t === S.myTeam ? 'selected' : ''}>${esc(t)}</option>`).join(''); checkUpNext(); };
+const _render = render; render = function () { _render(); if (!$('myCd')) $('schedSub').insertAdjacentHTML('afterend', '<span id="myCd"></span>'); $('myCd').innerHTML = myCountdown(); const sel = $('myTeam'); sel.innerHTML = '<option value="">—</option>' + S.teams.map(t => `<option ${t === S.myTeam ? 'selected' : ''}>${esc(t)}</option>`).join(''); checkUpNext(); };
 
 /* ---------- share link: opens IQTM with the tournament loading ---------- */
 function shareEvent() {
