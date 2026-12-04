@@ -12,7 +12,8 @@ Match timer, scoring, points calculator, averages and skills rankings for VEX IQ
 - Optional notifications for new high scores and final scores
 - Scores download as a .txt when you leave the page, and import back in
 - Language picker (Google Translate)
-- Stop button for a running match
+- Stop button for a running match, Auto-run (next match starts by itself after the field reset)
+- Delete a run's points (keep the run) or delete the whole run
 - Everything is saved in your browser
 
 IQTM is not affiliated with VEX Robotics or the REC Foundation.

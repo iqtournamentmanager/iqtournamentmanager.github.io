@@ -113,6 +113,12 @@ body.big .timer:hover{cursor:default}
 .calc-total b{font-size:30px;font-weight:800}
 .calc-edit{display:grid;grid-template-columns:1fr 70px 32px;gap:6px;margin-bottom:6px}
 .calc-edit input{padding:6px;border:1px solid #c5cdd9}
+.autorun{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--navy);cursor:pointer;margin-right:4px;white-space:nowrap}
+.autorun input{width:16px;height:16px;accent-color:var(--blue)}
+.delx{border:1px solid #e3c4c4;background:#fff;color:#b42318;font-weight:700;font-size:12px;padding:3px 9px;cursor:pointer}
+.delx:hover{background:#fdf0f0}
+.score-actions{display:flex;gap:8px;margin-top:8px}
+.score-actions button{flex:1}
 /* score trend chart */
 .trend-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px 0}
 .trend-hd h3{margin:0;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--navy)}
@@ -246,6 +252,7 @@ footer .legal{text-align:center;padding:18px;font-size:13px;color:#9fb0c8}
           <button class="btn" id="stopBtn" onclick="stopMatch()">Stop</button>
           <button class="btn" id="repeatBtn" onclick="repeatMatch()">Repeat</button>
           <button class="btn" id="skipBtn" onclick="skipSetup()">Skip setup</button>
+          <label class="autorun" title="After the 30-second field reset, start the next match automatically"><input type="checkbox" id="autoRun" onchange="S.autoRun=this.checked;save()"> Auto-run</label>
         </div>
       </div>
       <div class="soundnote" id="soundNote"></div>
@@ -351,7 +358,7 @@ const DEFAULT_CALC = [
   { n: 'L4 Goal', p: 16, d: 'Yellow Bean Bags only' },
 ];
 
-function fresh() { return { teams: [], matches: [], cur: null, skTeam: '', mode: 'tw', scoring: null, calc: DEFAULT_CALC.map(x => ({ ...x })), calcSrc: { ...DEFAULT_SRC }, live: { kind: 'match', state: 'idle', startAt: 0, dur: MATCH, mode: 'tw' }, sched: [], perTeam: 4, notify: { high: false, final: false }, event: null }; }
+function fresh() { return { teams: [], matches: [], cur: null, skTeam: '', mode: 'tw', scoring: null, calc: DEFAULT_CALC.map(x => ({ ...x })), calcSrc: { ...DEFAULT_SRC }, live: { kind: 'match', state: 'idle', startAt: 0, dur: MATCH, mode: 'tw' }, sched: [], perTeam: 4, autoRun: false, notify: { high: false, final: false }, event: null }; }
 let S; try { S = { ...fresh(), ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; } catch (e) { S = fresh(); }
 S.matches.forEach(m => { if (!m.kind) m.kind = 'tw'; });
 if (!S.calcSrc) { S.calc = DEFAULT_CALC.map(x => ({ ...x })); S.calcSrc = { ...DEFAULT_SRC }; } // replace old placeholder items
@@ -416,7 +423,13 @@ function stopMatch() { // ends the run now: nothing is recorded, timer back to r
   if (useYT()) { try { yt.pauseVideo(); yt.seekTo(0, true); } catch (e) {} }
   last = null; save(); render(); tick(); toast('Match stopped — nothing was recorded');
 }
-function skipSetup() { if (S.live.kind === 'setup') { S.live = { kind: 'match', state: 'idle', startAt: 0, dur: MATCH, mode: S.mode }; save(); render(); } }
+// Auto-run: after the field reset, the next match starts by itself (stops when the schedule is finished)
+const canAutoRun = () => S.autoRun && !(S.mode === 'tw' && S.sched.length && !nextSched());
+function afterSetup() {
+  S.live = { kind: 'match', state: 'idle', startAt: 0, dur: MATCH, mode: S.mode }; save();
+  if (canAutoRun()) startMatch(); else render();
+}
+function skipSetup() { if (S.live.kind === 'setup') afterSetup(); }
 function repeatMatch() {
   if (matchRunning()) { startMatch(); return; }
   const last = S.matches[S.matches.length - 1];
@@ -514,7 +527,7 @@ function tick() {
   }
   if (L.state === 'running' && rem <= 0 && pre <= 0) {
     if (L.kind === 'match') { beep(150, 1.1, 'sawtooth', .35); finishMatch(); }
-    else { S.live = { kind: 'match', state: 'idle', startAt: 0, dur: MATCH, mode: S.mode }; save(); render(); }
+    else afterSetup();
     last = null; return;
   }
   last = { rem, pre };
@@ -554,6 +567,7 @@ function render() {
   $('repeatBtn').disabled = !running && !S.matches.length;
   $('skipBtn').style.display = setup ? '' : 'none';
   $('stopBtn').style.display = running ? '' : 'none';
+  $('autoRun').checked = !!S.autoRun;
   if (document.activeElement !== $('teamsIn')) $('teamsIn').value = S.teams.join('\n');
   const sc = S.matches.filter(m => isPair(m.kind) && m.score != null).map(m => m.score);
   countTo($('stTeams'), S.teams.length);
@@ -572,7 +586,8 @@ function renderScoring() {
     <select class="inp" onchange="S.scoring=this.value;save();renderScoring()">${played.map(x => `<option value="${x.id}" ${x.id === m.id ? 'selected' : ''}>${runLabel(x)}${x.a ? ': ' + esc(x.a) + (x.b ? ' + ' + esc(x.b) : '') : ''}${x.score == null ? ' (not scored)' : ' — ' + x.score}</option>`).join('')}</select>
     <div class="who">${kindPill(m.kind)}&nbsp; ${whoHTML(m)}</div>
     <div class="stepper"><button onclick="bump(-1)">−</button><input class="inp scorein" id="scoreIn" data-id="${m.id}" type="number" min="0" value="${prev ?? m.score ?? 0}"><button onclick="bump(1)">+</button></div>
-    <button class="btn blue" style="width:100%;margin-top:10px" onclick="saveScore()">Save score</button>`;
+    <button class="btn blue" style="width:100%;margin-top:10px" onclick="saveScore()">Save score</button>
+    <div class="score-actions">${m.score != null ? `<button class="btn sm" onclick="clearScore('${m.id}')">Delete points</button>` : ''}<button class="btn sm" style="color:#b42318" onclick="deleteRun('${m.id}')">Delete run</button></div>`;
 }
 function bump(d) { const i = $('scoreIn'); i.value = Math.max(0, (+i.value || 0) + d); }
 function saveScore() {
@@ -670,9 +685,24 @@ function renderSkills() {
   }).sort((x, y) => y.tot - x.tot || y.a - x.a || y.d - x.d);
   $('skillsTable').innerHTML = `<table><thead><tr><th>Rank</th><th>Team</th><th class="r">Combined</th><th class="r">Best auto</th><th class="r">Best driver</th><th class="r">Avg auto</th><th class="r">Avg driver</th><th class="r">Runs (A / D)</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td class="rk">${i + 1}</td><td>${r.k ? badge(r.k) : '<span class="muted">No team</span>'}</td><td class="r avg">${r.tot}</td><td class="r">${r.an ? r.a : '—'}</td><td class="r">${r.dn ? r.d : '—'}</td><td class="r">${r.an ? r.avgA.toFixed(1) : '—'}</td><td class="r">${r.dn ? r.avgD.toFixed(1) : '—'}</td><td class="r">${r.an} / ${r.dn}</td></tr>`).join('')}</tbody></table>`;
 }
+function clearScore(id) {
+  const m = S.matches.find(x => x.id === id); if (!m || m.score == null) return;
+  if (!confirm(`Delete the ${m.score} points from ${runLabel(m)}? The run stays and can be scored again.`)) return;
+  m.score = null; S.scoring = id; save(); render(); toast('Points deleted from ' + runLabel(m));
+}
+function deleteRun(id) {
+  const m = S.matches.find(x => x.id === id); if (!m) return;
+  const label = runLabel(m);
+  if (!confirm(`Delete ${label}${m.score != null ? ' and its ' + m.score + ' points' : ''}?${m.sid ? ' It goes back into the schedule to be played again.' : ''}`)) return;
+  if (m.sid) { const it = S.sched.find(x => x.id === m.sid); if (it) it.mid = null; }
+  S.matches = S.matches.filter(x => x !== m);
+  if (S.scoring === id) S.scoring = null;
+  if (S.mode === 'tw' && S.sched.length && !matchRunning()) S.cur = null;
+  save(); render(); toast(label + ' deleted');
+}
 function renderResults() {
   const list = S.matches.slice().reverse();
-  $('resultsTable').innerHTML = list.length ? `<table><thead><tr><th>Run</th><th>Type</th><th>Teams</th><th class="r">Score</th><th>Status</th></tr></thead><tbody>${list.map(m => `<tr><td><b>${runLabel(m)}</b></td><td>${kindPill(m.kind)}</td><td>${whoHTML(m)}</td><td class="r avg">${m.score ?? '—'}</td><td>${m.score != null ? '<span class="pill ok">Final</span>' : `<a href="#scoring" onclick="S.scoring='${m.id}';renderScoring()"><span class="pill no">Needs score</span></a>`}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nothing played yet.</div>';
+  $('resultsTable').innerHTML = list.length ? `<table><thead><tr><th>Run</th><th>Type</th><th>Teams</th><th class="r">Score</th><th>Status</th><th></th></tr></thead><tbody>${list.map(m => `<tr><td><b>${runLabel(m)}</b></td><td>${kindPill(m.kind)}</td><td>${whoHTML(m)}</td><td class="r avg">${m.score ?? '—'}</td><td>${m.score != null ? '<span class="pill ok">Final</span>' : `<a href="#scoring" onclick="S.scoring='${m.id}';renderScoring()"><span class="pill no">Needs score</span></a>`}</td><td class="r" style="white-space:nowrap">${m.score != null ? `<button class="delx" title="Delete the points but keep the run" onclick="clearScore('${m.id}')">Delete points</button> ` : ''}<button class="delx" title="Delete this run completely" onclick="deleteRun('${m.id}')">✕</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">Nothing played yet.</div>';
 }
 function saveTeams() {
   S.teams = [...new Set($('teamsIn').value.split(/[\n,]+/).map(s => s.trim().toUpperCase()).filter(Boolean))];
